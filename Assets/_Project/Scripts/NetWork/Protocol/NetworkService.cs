@@ -3,7 +3,6 @@ using ProtoBuf;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
-using static UnityEditorInternal.VersionControl.ListControl;
 
 namespace Network.Protocol
 {

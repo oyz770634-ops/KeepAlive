@@ -6,6 +6,7 @@ namespace KeepAlive.Core
 {
     /// <summary>
     /// 全局日志系统：支持分级、带时间戳、模块前缀、富文本颜色，以及单模块开关
+    /// 应该在主线程调用
     /// </summary>
     public static class Logger
     {

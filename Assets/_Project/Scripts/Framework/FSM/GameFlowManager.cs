@@ -9,6 +9,9 @@ namespace KeepAlive.Framework
         public static GameFlowManager Instance { get; private set; }
 
         private StateMachine _fsm;
+        /// <summary>
+        /// 只调用一次后设为ture后续用于防止重入
+        /// </summary>
         private bool _started;
 
         private void Awake()
@@ -21,7 +24,9 @@ namespace KeepAlive.Framework
 
         private void Update() => _fsm?.Update();
 
-        // ★ 新增：只读转发
+        /// <summary>
+        /// 只读转发
+        /// </summary>
         public IState CurrentState => _fsm?.CurrentState;
         public bool IsTransitioning => _fsm?.IsTransitioning ?? false;
         /// <summary>启动游戏流程，通常由入口脚本在 Start 里调用一次</summary>

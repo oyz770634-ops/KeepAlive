@@ -1,11 +1,12 @@
+using KeepAlive.Core;
+using ResourcesWork;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem.UI;
 using UnityEngine.UI;
-using KeepAlive.Core;
-using ResourcesWork;
 
 namespace KeepAlive.Framework.UI
 {
@@ -14,7 +15,7 @@ namespace KeepAlive.Framework.UI
         public static UIManager Instance { get; private set; }
 
         /// <summary>
-        /// ★ 合并 _uiCache + _uiHandles + 可见状态
+        /// 合并 _uiCache + _uiHandles + 可见状态
         /// </summary>
         private class UIData
         {
@@ -27,13 +28,30 @@ namespace KeepAlive.Framework.UI
         /// 隐藏 UI 的最大保留数量，超过则 LRU 淘汰最旧的
         /// </summary>
         private const int MaxHiddenUICount = 5;
-
+        /// <summary>
+        /// 已加载 UI 的唯一真相（注册表）
+        /// </summary>
         private readonly Dictionary<string, UIData> _uidata = new();
+        /// <summary>
+        /// 并发去重，key 是 uiKey，value 是本次加载的 TCS。同一个 key 同时只允许一个真正加载，后来的调用者 await 这个 TCS，等第一个加载完再走缓存路径拿结果。
+        /// </summary>
         private readonly Dictionary<string, TaskCompletionSource<UIBase>> _loadingTasks = new();
-        private readonly HashSet<string> _pendingClose = new();       // 加载中被要求关闭
+        /// <summary>
+        /// 加载中被要求关闭的意图
+        /// </summary>
+        private readonly HashSet<string> _pendingClose = new();
+        /// <summary>
+        /// 返回栈
+        /// </summary>
         private readonly Stack<string> _uiStack = new();
+        /// <summary>
+        /// 四个 Canvas 根
+        /// </summary>
         private readonly Dictionary<UILayer, Transform> _layerRoots = new();
-        private readonly Queue<string> _hiddenOrder = new();          // LRU 队列
+        /// <summary>
+        /// LRU 队列
+        /// </summary>
+        private readonly Queue<string> _hiddenOrder = new();          
 
         // ── 初始化 ─────────────────────────────────────────────
 
@@ -54,7 +72,8 @@ namespace KeepAlive.Framework.UI
             if (EventSystem.current == null && FindAnyObjectByType<EventSystem>() == null)
             {
                 // 若项目用新 Input System，请换用 InputSystemUIInputModule
-                new GameObject("[EventSystem]", typeof(EventSystem), typeof(StandaloneInputModule));
+                //new GameObject("[EventSystem]", typeof(EventSystem), typeof(StandaloneInputModule));
+                new GameObject("[EventSystem]", typeof(EventSystem), typeof(InputSystemUIInputModule));
                 KeepAlive.Core.Logger.Info("UI", "自动创建 EventSystem（项目中没有找到）");
             }
         }
@@ -121,7 +140,7 @@ namespace KeepAlive.Framework.UI
                 }
                 return null;  // 加载成功但未进缓存（如 pendingClose 触发）
             }
-            _pendingClose.Remove(uiKey);   // ★ 只在这里清
+            _pendingClose.Remove(uiKey);   // 只在这里清
             // 3. 全新加载
             var tcs = new TaskCompletionSource<UIBase>();
             _loadingTasks[uiKey] = tcs;
@@ -131,14 +150,14 @@ namespace KeepAlive.Framework.UI
                 var resHandle = await ResourceManager.LoadAssetAsync<GameObject>(uiKey);
                 if (resHandle == null || resHandle.Asset == null)
                 {
-                    resHandle?.Dispose();  // ★ 补 Dispose
+                    resHandle?.Dispose();  // 补 Dispose
                     var err = $"加载界面预制体失败: {uiKey}";
                     KeepAlive.Core.Logger.Error("UI", err);
                     tcs.SetException(new Exception(err));
                     return null;
                 }
 
-                // ★ 加载中被关闭 → 销毁并释放
+                // 加载中被关闭 → 销毁并释放
                 if (_pendingClose.Remove(uiKey))
                 {
                     resHandle.Dispose();
@@ -197,7 +216,7 @@ namespace KeepAlive.Framework.UI
             // 1. 已加载 → 正常关闭
             if (_uidata.TryGetValue(uiKey, out var data))
             {
-                if (!data.IsVisible) return;   // ★ 已隐藏，不重复关闭
+                if (!data.IsVisible) return;   // 已隐藏，不重复关闭
                 data.UI?.OnHide();
                 data.IsVisible = false;
                 RemoveFromStack(uiKey);
@@ -210,7 +229,7 @@ namespace KeepAlive.Framework.UI
                 else
                 {
                     _hiddenOrder.Enqueue(uiKey);
-                    TrimHiddenUI();   // ★ 超阈值淘汰最旧的隐藏 UI
+                    TrimHiddenUI();   // 超阈值淘汰最旧的隐藏 UI
                 }
                 return;
             }
@@ -225,7 +244,7 @@ namespace KeepAlive.Framework.UI
 
         /// <summary>
         /// 关闭所有 UI（切场景、断线、回登录等）。
-        /// ★ SceneLoader.LoadSceneAsync 切场景时必须调用此方法。
+        /// SceneLoader.LoadSceneAsync 切场景时必须调用此方法。
         /// </summary>
         public void CloseAll(bool destroy = true)
         {
@@ -277,7 +296,7 @@ namespace KeepAlive.Framework.UI
                 string newTop = _uiStack.Peek();
                 if (_uidata.TryGetValue(newTop, out var data) && data.UI != null)
                 {
-                    // ★ 补齐 SetActive(true)
+                    // 补齐 SetActive(true)
                     data.UI.gameObject.SetActive(true);
                     data.UI.OnShow();
                     data.IsVisible = true;
@@ -286,7 +305,10 @@ namespace KeepAlive.Framework.UI
         }
 
         // ── 内部辅助 ───────────────────────────────────────────
-
+        /// <summary>
+        /// 显示UI
+        /// </summary>
+        /// <param name="data"></param>
         private void ShowUI(UIData data)
         {
             if (data.UI == null) return;
@@ -296,7 +318,10 @@ namespace KeepAlive.Framework.UI
             PushToStack(data.UI.UIKey);
             KeepAlive.Core.Logger.Info("UI", $"显示界面: {data.UI.UIKey}");
         }
-
+        /// <summary>
+        /// 移除UI
+        /// </summary>
+        /// <param name="data"></param>
         private void DestroyUIData(UIData data)
         {
             if (data.UI != null)
@@ -307,7 +332,9 @@ namespace KeepAlive.Framework.UI
             data.Handle?.Dispose();
             data.Handle = null;
         }
-
+        /// <summary>
+        /// LRU淘汰
+        /// </summary>
         private void TrimHiddenUI()
         {
             while (_hiddenOrder.Count > MaxHiddenUICount)
@@ -321,7 +348,10 @@ namespace KeepAlive.Framework.UI
                 }
             }
         }
-
+        /// <summary>
+        /// UI压栈
+        /// </summary>
+        /// <param name="uiKey"></param>
         private void PushToStack(string uiKey)
         {
             // 栈顶就是目标 → 不动
@@ -331,7 +361,10 @@ namespace KeepAlive.Framework.UI
             if (_uiStack.Contains(uiKey)) RemoveFromStack(uiKey);
             _uiStack.Push(uiKey);
         }
-
+        /// <summary>
+        /// UI出栈
+        /// </summary>
+        /// <param name="uiKey"></param>
         private void RemoveFromStack(string uiKey)
         {
             if (!_uiStack.Contains(uiKey)) return;

@@ -7,10 +7,21 @@ namespace KeepAlive.Framework.FSM
 {
     public class StateMachine
     {
+        /// <summary>
+        /// 当下的状态
+        /// </summary>
         public IState CurrentState { get; private set; }
+        /// <summary>
+        /// 状态切换中标志
+        /// </summary>
         public bool IsTransitioning { get; private set; }
-
+        /// <summary>
+        /// 挂起状态，IState。切换中收到新 ChangeStateAsync 时把新状态存这里，覆盖旧值——只保留最新一个挂起请求。ChangeStateAsync 的 while 循环在每次切换完成后取它，取完置 null。
+        /// </summary>
         private IState _pendingState;
+        /// <summary>
+        /// 当前切换的取消源，CancellationTokenSource。每次 DoTransitionAsync 新建，finally 里 Dispose 并置 null。它的 Token 传给 OnExitAsync 和 OnEnterAsync，CancelTransition 调它的 Cancel()。
+        /// </summary>
         private CancellationTokenSource _transitionCts;
 
         /// <summary>

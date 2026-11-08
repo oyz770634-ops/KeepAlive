@@ -10,7 +10,7 @@ namespace KeepAlive.Framework.UI
         public string UIKey { get; private set; }
         public UILayer Layer { get; private set; }
         /// <summary>
-        /// ★ 追踪所有订阅，OnDestroy 时批量取消
+        /// 追踪所有订阅，OnDestroy 时批量取消
         /// </summary>
         private readonly List<(Type type, Delegate callback)> _subscriptions = new();
         internal void Init(string key, UILayer layer)
@@ -18,11 +18,21 @@ namespace KeepAlive.Framework.UI
             UIKey = key;
             Layer = layer;
         }
-
+        /// <summary>
+        /// 首次加载并Init后调用
+        /// </summary>
         public virtual void OnInit() { }
+        /// <summary>
+        /// 每次显示时调用
+        /// </summary>
         public virtual void OnShow() { }
+        /// <summary>
+        /// 每次隐藏时调用
+        /// </summary>
         public virtual void OnHide() { }
-
+        /// <summary>
+        /// UI彻底销毁前调用
+        /// </summary>
         public virtual void OnDestroyUI()
         {
             // 可以在子类重写时调用，用于彻底清理

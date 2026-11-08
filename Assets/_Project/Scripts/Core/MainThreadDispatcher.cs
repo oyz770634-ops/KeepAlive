@@ -59,7 +59,7 @@ namespace KeepAlive.Core
                 }
                 catch (Exception e)
                 {
-                    Debug.LogError($"[MainThreadDispatcher] 回调执行异常：{e}");
+                    KeepAlive.Core.Logger.Error("MainTheadDispatcher",$"[MainThreadDispatcher] 回调执行异常：{e}");
                 }
             }
         }

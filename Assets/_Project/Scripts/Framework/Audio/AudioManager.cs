@@ -15,20 +15,39 @@ namespace KeepAlive.Framework.Audio
         [Header("音量设置 (0-1)")]
         [Range(0, 1)] public float BGMVolume = 0.8f;
         [Range(0, 1)] public float SFXVolume = 1.0f;
-
+        /// <summary>
+        /// 它是 BGM 专用通道，整个管理器只有这一个，保证同一时刻只放一首 BGM。
+        /// </summary>
         private AudioSource _bgmSource;
+        /// <summary>
+        /// UI 音效专用通道，用 PlayOneShot 播放，所以一条源就能叠多个短音效。
+        /// </summary>
         private AudioSource _uiSFXSource;
+        /// <summary>
+        /// 3D 音效的空闲池，InitAudioSources 预生成 10 个源塞进去。GetAvailableSource 从这里 Dequeue 取源，RecycleSFX 播完 Enqueue 还回来。
+        /// </summary>
         private readonly Queue<AudioSource> _sfxPool = new();
+        /// <summary>
+        /// 3D 音效的活跃列表，Play3DSFX 取出源后加进来，RecycleSFX 回收时移除，ClearAudio 时遍历它做清理。它和 _sfxPool 是一对，一个记空闲、一个记在播。
+        /// </summary>
         private readonly List<AudioSource> _activeSfxList = new();
+        /// <summary>
+        /// key 是音频资源字符串，value 是资源句柄。作用是缓存已加载的句柄，LoadAudioClipAsync 命中就直接复用，ClearAudio 时统一 Dispose 并清空。它是资源生命周期的账本。
+        /// </summary>
         private readonly Dictionary<string, IResourceHandle> _audioHandles = new();
-
+        /// <summary>
+        /// 保存当前正在跑的 FadeBGM 协程引用。切 BGM 前先 StopCoroutine 它，防止两次淡入淡出叠在一起导致音量跳变。
+        /// </summary>
         private Coroutine _bgmFadeCoroutine;
         /// <summary>
-        /// ★ 新增：用于解决快速切 BGM 竞态
+        /// 新增：用于解决快速切 BGM 竞态
+        /// 每次 PlayBGM 进来先 ++ 拿一个版本号，await 加载完之后再比对——如果这期间又有人调了 PlayBGM，版本号已经变了，本次请求直接 return 作废。ClearAudio 里也会 ++ 一次，用来阻断还在加载中的 BGM 请求。
         /// </summary>
         private int _bgmRequestId = 0;
-
-        private string _currentBgmKey;   // ★ 新增：记录当前播放的 key（不是 clip.name）
+        /// <summary>
+        ///记录当前播放BGM的 key（不是 clip.name）
+        /// </summary>
+        private string _currentBgmKey;   
 
         private void Awake()
         {
@@ -90,28 +109,31 @@ namespace KeepAlive.Framework.Audio
         // ── BGM 控制 ──────────────────────────────────────────────
         /// <summary>
         /// 开启BGM
+        /// 保证"最后一次请求胜出"（last-write-wins）
+        /// 再两秒淡入淡出切歌时会直接终止原BGM
         /// </summary>
         /// <param name="key"></param>
         /// <param name="fadeTime"></param>
         public async void PlayBGM(string key, float fadeTime = 1.0f)
         {
-            if (_bgmSource.clip != null && _currentBgmKey == key) return;
+            if (_bgmSource.clip != null && _currentBgmKey == key) return;//已经有BGM并且新BGM与原BGM一致，直接返回
 
-            // ★ 1. 递增请求版本号
+            //  递增请求版本号
             int requestId = ++_bgmRequestId;
 
             var handle = await LoadAudioClipAsync(key);
 
-            // ★ 2. 校验版本号：如果在这个 await 期间，又调用了新的 PlayBGM，则本次作废
+            // 校验版本号：如果在这个 await 期间，又调用了新的 PlayBGM，则本次作废
             if (requestId != _bgmRequestId) return;
 
             if (handle == null || handle.Asset == null) return;
+            
 
             if (_bgmFadeCoroutine != null) StopCoroutine(_bgmFadeCoroutine);
             _bgmFadeCoroutine = StartCoroutine(FadeBGM(handle.Asset, fadeTime, key));
         }
         /// <summary>
-        /// 关闭BGM
+        /// FadeBGM 是一个协程方法，负责"换背景音乐时让音量平滑过渡"，也就是我们常说的淡出旧曲、淡入新曲。Fade 在音频语境里就是"渐变"的意思，Fade Out 是渐弱到无声，Fade In 是渐强到正常音量。
         /// </summary>
         /// <param name="newClip"></param>
         /// <param name="fadeTime"></param>
@@ -163,7 +185,7 @@ namespace KeepAlive.Framework.Audio
             }
         }
         /// <summary>
-        /// 开启3D音效
+        /// 开启3D音效，缓存复用自动扩容
         /// </summary>
         /// <param name="key"></param>
         /// <param name="position"></param>
@@ -188,7 +210,7 @@ namespace KeepAlive.Framework.Audio
             }
         }
         /// <summary>
-        /// 清理音效
+        /// 配合 Play3DSFX 用的回收器。Play3DSFX 从池子里借一个 AudioSource 出来播放，RecycleSFX 负责在音频播完后把它停掉、清空、从活跃列表移除、重新塞回空闲池。
         /// </summary>
         /// <param name="source"></param>
         /// <param name="clipLength"></param>
@@ -197,7 +219,7 @@ namespace KeepAlive.Framework.Audio
         {
             yield return new WaitForSeconds(clipLength);
 
-            // ★ 如果在等待期间被 ClearAudio 清理了，就直接放弃回收
+            // 如果在等待期间被 ClearAudio 清理了，就直接放弃回收
             if (!_activeSfxList.Contains(source)) yield break;
 
             source.Stop();
@@ -214,6 +236,10 @@ namespace KeepAlive.Framework.Audio
         /// </summary>
         private async Task<ResourceHandle<AudioClip>> LoadAudioClipAsync(string key)
         {
+            // 早期返回：已缓存直接给，不走 ResourceManager
+            if (_audioHandles.TryGetValue(key, out var cached))
+                return cached as ResourceHandle<AudioClip>;
+
             var newHandle = await ResourceManager.LoadAssetAsync<AudioClip>(key);
 
             if (newHandle == null || newHandle.Asset == null)
@@ -222,10 +248,10 @@ namespace KeepAlive.Framework.Audio
                 KeepAlive.Core.Logger.Error("Audio", $"加载音频失败: {key}");
                 return null;
             }
-
+            //// 并发兜底：加载期间可能有其他调用已写入（见下）
             if (_audioHandles.TryGetValue(key, out var existingHandle))
             {
-                // ★ 核心修复：如果已经有旧句柄了，释放本次新请求的引用，返回旧句柄
+                // 核心修复：如果已经有旧句柄了，释放本次新请求的引用，返回旧句柄
                 newHandle.Dispose();
                 return existingHandle as ResourceHandle<AudioClip>;
             }
@@ -267,14 +293,14 @@ namespace KeepAlive.Framework.Audio
             // 1. 清 BGM
             _bgmSource.Stop();
             _bgmSource.clip = null;
-            _currentBgmKey = null;   // ★ 重置
+            _currentBgmKey = null;   // 重置
             if (_bgmFadeCoroutine != null) StopCoroutine(_bgmFadeCoroutine);
             _bgmRequestId++; // 阻断还在加载中的 BGM 请求
 
-            // ★ 新增：停止 UI 音效（PlayOneShot 队列）
+            // 新增：停止 UI 音效（PlayOneShot 队列）
             _uiSFXSource.Stop();
 
-            // 2. 清 3D 音效（★ 彻底清理：停下、清空列表）
+            // 2. 清 3D 音效（ 彻底清理：停下、清空列表）
             foreach (var source in _activeSfxList)
             {
                 source.Stop();

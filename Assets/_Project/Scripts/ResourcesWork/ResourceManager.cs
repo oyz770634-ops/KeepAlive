@@ -35,7 +35,7 @@ namespace ResourcesWork
             {
                 if (cacheItem.RealHandle is not ResourceHandle<T> typed)
                 {
-                    Debug.LogError($"[Resource] 类型冲突 {key}: 已按其他类型加载，本次请求失败");
+                    KeepAlive.Core.Logger.Error("ResourceManager",$"[Resource] 类型冲突 {key}: 已按其他类型加载，本次请求失败");
                     return null;
                 }
                 cacheItem.RefCount++;
@@ -86,7 +86,7 @@ namespace ResourcesWork
             }
             catch (Exception ex)
             {
-                Debug.LogError($"[Resource] 加载异常 {key}: {ex.Message}");
+                KeepAlive.Core.Logger.Error("ResourceManager", $"[Resource] 加载异常 {key}: {ex.Message}");
                 tcs.TrySetResult(null);             // 失败也必须叫醒等待者，避免永久挂起
                 return null;
             }
@@ -111,7 +111,7 @@ namespace ResourcesWork
             // 旧世代句柄（ClearAll 之前发出）在此被拒绝，不再误伤新缓存项
             if (cacheItem.Generation != h.Generation)
             {
-                Debug.Log($"[Resource] 忽略上一世代句柄: {h.Key} " +
+                KeepAlive.Core.Logger.Info("ResourceManager", $"[Resource] 忽略上一世代句柄: {h.Key} " +
                           $"(handle.gen={h.Generation}, cache.gen={cacheItem.Generation})");
                 return;
             }
@@ -120,7 +120,7 @@ namespace ResourcesWork
             // 防止同一世代内若将来新增 Unload(key) 之类的"绕过句柄"接口时重蹈覆辙
             if (!ReferenceEquals(h.Owner, cacheItem.RealHandle))
             {
-                Debug.LogWarning($"[Resource] 句柄与缓存项不匹配，忽略: {h.Key}");
+                KeepAlive.Core.Logger.Warning("ResourceManager",$"[Resource] 句柄与缓存项不匹配，忽略: {h.Key}");
                 return;
             }
 
@@ -128,13 +128,13 @@ namespace ResourcesWork
 
             if (cacheItem.RefCount > 0)
             {
-                Debug.Log($"[Resource] 释放一次: {h.Key} | 剩余引用: {cacheItem.RefCount}");
+                KeepAlive.Core.Logger.Info("ResourceManager", $"[Resource] 释放一次: {h.Key} | 剩余引用: {cacheItem.RefCount}");
                 return;
             }
 
             _cacheDict.Remove(h.Key);
             cacheItem.RealHandle.ReleaseAddressableHandle();
-            Debug.Log($"[Resource] 引用归零，已彻底卸载: {h.Key}");
+            KeepAlive.Core.Logger.Info("ResourceManager",$"[Resource] 引用归零，已彻底卸载: {h.Key}");
         }
 
         /// <summary>
@@ -152,8 +152,8 @@ namespace ResourcesWork
             foreach (var item in _cacheDict.Values)
                 item.RealHandle.ReleaseAddressableHandle();
             _cacheDict.Clear();
-
-            var pendingList = new List<TaskCompletionSource<object>>(_loadingTasks.Values);
+            
+            var pendingList = new List<TaskCompletionSource<object>>(_loadingTasks.Values);//快照
             _loadingTasks.Clear();
             foreach (var tcs in pendingList)
                 tcs.TrySetResult(null);

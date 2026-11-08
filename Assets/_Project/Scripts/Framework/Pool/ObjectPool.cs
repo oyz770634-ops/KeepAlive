@@ -41,7 +41,13 @@ namespace KeepAlive.Framework.Pool
         /// 用于指明当前Pool是否被销毁
         /// </summary>
         public bool IsDisposed { get; private set; }
-
+        /// <summary>
+        /// 构造函数
+        /// </summary>
+        /// <param name="prefab">预制体</param>
+        /// <param name="initialSize">预先加载数</param>
+        /// <param name="root">根对象</param>
+        /// <param name="maxSize">最大缓存上限，0为无限</param>
         public ObjectPool(T prefab, int initialSize = 0, Transform root = null, int maxSize = 0)
         {
             _prefab = prefab;
@@ -194,7 +200,9 @@ namespace KeepAlive.Framework.Pool
         public void Clear()
         {
             if (IsDisposed) return;
-            // ① 活跃对象：OnDespawn → Destroy
+            // 标记销毁，阻断后续 Get/Release
+            IsDisposed = true;
+            // 活跃对象：OnDespawn → Destroy
             if (_activeObjects.Count > 0)
             {
                 var snapshot = new List<T>(_activeObjects);   // 快照，防遍历中修改
@@ -215,9 +223,8 @@ namespace KeepAlive.Framework.Pool
                     UnityEngine.Object.Destroy(obj.gameObject);
                 }
             }
-            // ② 标记销毁，阻断后续 Get/Release
-            IsDisposed = true;
-            // ③ 空闲对象：已在归还时 Despawn 过，直接 Destroy
+           
+            // 空闲对象：已在归还时 Despawn 过，直接 Destroy
             while (_poolQueue.Count > 0)
             {
                 var obj = _poolQueue.Dequeue();
@@ -231,7 +238,7 @@ namespace KeepAlive.Framework.Pool
 
         private T CreateObject()
         {
-            // ★ prefab 被外部销毁（如 ResourceManager.ClearAll 强制清理、业务提前 Dispose 句柄）
+            // prefab 被外部销毁（如 ResourceManager.ClearAll 强制清理、业务提前 Dispose 句柄）
             //   Instantiate 会抛 ArgumentException，提前拦截为"日志 + 返回 null"
             if (_prefab == null)   // Unity 伪 null：prefab 已被外部销毁
             {

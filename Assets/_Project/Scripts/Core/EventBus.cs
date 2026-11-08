@@ -4,6 +4,9 @@ using UnityEngine;
 
 namespace KeepAlive.Core
 {
+    /// <summary>
+    /// 继承了这个接口的对象可以被注册和发布再EventBus中
+    /// </summary>
     public interface IEvent { }
 
     public static class EventBus
@@ -39,6 +42,7 @@ namespace KeepAlive.Core
         }
         /// <summary>
         /// 发布事件
+        /// 发布事件只能在主线程中调用需要上层规范
         /// </summary>
         /// <typeparam name="T"></typeparam>
         /// <param name="eventData"></param>
@@ -64,6 +68,9 @@ namespace KeepAlive.Core
             }
         }
 
+        /// <summary>
+        /// 全量清空所有注册者,具体业务层不能调用，只有作为场景切换等入口可以调用
+        /// </summary>
         public static void Clear() => _eventDict.Clear();
 
         /// <summary>
