@@ -73,10 +73,14 @@ namespace KeepAlive.Framework.UI
             {
                 // 若项目用新 Input System，请换用 InputSystemUIInputModule
                 //new GameObject("[EventSystem]", typeof(EventSystem), typeof(StandaloneInputModule));
-                new GameObject("[EventSystem]", typeof(EventSystem), typeof(InputSystemUIInputModule));
-                KeepAlive.Core.Logger.Info("UI", "自动创建 EventSystem（项目中没有找到）");
+                // 1. 实例化出来
+                var esGo = new GameObject("[EventSystem]", typeof(EventSystem), typeof(InputSystemUIInputModule));
+                // 2. 核心修复：设置它为 UIManager 的子节点
+                esGo.transform.SetParent(this.transform);
+                KeepAlive.Core.Logger.Info("UIManager", "自动创建 EventSystem（项目中没有找到）");
             }
         }
+        
 
         private void InitLayerRoots()
         {
@@ -89,6 +93,14 @@ namespace KeepAlive.Framework.UI
                 var canvas = go.GetComponent<Canvas>();
                 canvas.renderMode = RenderMode.ScreenSpaceOverlay;
                 canvas.sortingOrder = (int)layer * 100;
+
+                // 新增：配置 CanvasScaler
+                var scaler = go.GetComponent<CanvasScaler>();
+                scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+                scaler.referenceResolution = new Vector2(1920, 1080); // 你的设计基准分辨率
+                scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+                // Match 为 0 表示以宽度为准，1 表示以高度为准。横屏游戏通常设为 0.5 或 1
+                scaler.matchWidthOrHeight = 0.5f;
 
                 _layerRoots[layer] = go.transform;
             }
@@ -108,9 +120,9 @@ namespace KeepAlive.Framework.UI
             // 1. 缓存命中
             if (_uidata.TryGetValue(uiKey, out var existing))
             {
-                if (existing.UI is not T)   // ★ 校验
+                if (existing.UI is not T)   // 校验
                 {
-                    KeepAlive.Core.Logger.Error("UI", $"类型不匹配: {uiKey} 已缓存为 {existing.UI?.GetType().Name}，请求 {typeof(T).Name}");
+                    KeepAlive.Core.Logger.Error("UIManager", $"类型不匹配: {uiKey} 已缓存为 {existing.UI?.GetType().Name}，请求 {typeof(T).Name}");
                     return null;
                 }
                 // 用户又点了打开，撤销之前的关闭意图
@@ -128,7 +140,7 @@ namespace KeepAlive.Framework.UI
                 }
                 catch (Exception e)
                 {
-                    KeepAlive.Core.Logger.Error("UI", $"等待加载失败 {uiKey}: {e.Message}");
+                    KeepAlive.Core.Logger.Error("UIManager", $"等待加载失败 {uiKey}: {e.Message}");
                     return null;
                 }
 
@@ -152,7 +164,7 @@ namespace KeepAlive.Framework.UI
                 {
                     resHandle?.Dispose();  // 补 Dispose
                     var err = $"加载界面预制体失败: {uiKey}";
-                    KeepAlive.Core.Logger.Error("UI", err);
+                    KeepAlive.Core.Logger.Error("UIManager", err);
                     tcs.SetException(new Exception(err));
                     return null;
                 }
@@ -162,7 +174,7 @@ namespace KeepAlive.Framework.UI
                 {
                     resHandle.Dispose();
                     var cancelErr = $"加载完成时已被取消: {uiKey}";
-                    KeepAlive.Core.Logger.Info("UI", cancelErr);
+                    KeepAlive.Core.Logger.Info("UIManager", cancelErr);
                     tcs.SetException(new Exception(cancelErr));
                     return null;
                 }
@@ -173,7 +185,7 @@ namespace KeepAlive.Framework.UI
                 if (ui == null)
                 {
                     var typeErr = $"预制体上缺少脚本 {typeof(T).Name}: {uiKey}";
-                    KeepAlive.Core.Logger.Error("UI", typeErr);
+                    KeepAlive.Core.Logger.Error("UIManager", typeErr);
                     Destroy(go);
                     resHandle.Dispose();
                     tcs.SetException(new Exception(typeErr));
@@ -190,12 +202,12 @@ namespace KeepAlive.Framework.UI
                 PushToStack(uiKey);
 
                 tcs.SetResult(ui);
-                KeepAlive.Core.Logger.Info("UI", $"打开界面成功: {uiKey}");
+                KeepAlive.Core.Logger.Info("UIManager", $"打开界面成功: {uiKey}");
                 return ui;
             }
             catch (Exception e)
             {
-                KeepAlive.Core.Logger.Exception("UI", e, $"打开界面异常 {uiKey}");
+                KeepAlive.Core.Logger.Exception("UIManager", e, $"打开界面异常 {uiKey}");
                 tcs.TrySetException(e);
                 return null;
             }
@@ -238,7 +250,7 @@ namespace KeepAlive.Framework.UI
             if (_loadingTasks.ContainsKey(uiKey))
             {
                 _pendingClose.Add(uiKey);
-                KeepAlive.Core.Logger.Info("UI", $"加载中，标记为延迟关闭: {uiKey}");
+                KeepAlive.Core.Logger.Info("UIManager", $"加载中，标记为延迟关闭: {uiKey}");
             }
         }
 
@@ -277,7 +289,7 @@ namespace KeepAlive.Framework.UI
                 _hiddenOrder.Clear();
                 _uiStack.Clear();
             }
-            KeepAlive.Core.Logger.Info("UI", $"CloseAll (destroy={destroy})");
+            KeepAlive.Core.Logger.Info("UIManager", $"CloseAll (destroy={destroy})");
         }
 
         /// <summary>
@@ -304,6 +316,24 @@ namespace KeepAlive.Framework.UI
             }
         }
 
+        /// <summary>
+        /// 提供给设置界面的方法
+        /// </summary>
+        /// <param name="scaleFactor"></param>
+        public void SetUIScale(float scaleFactor)
+        {
+            // scaleFactor 通常传 0.8f (小), 1.0f (中), 1.2f (大)
+            foreach (var canvasRoot in _layerRoots.Values)
+            {
+                if (canvasRoot.TryGetComponent<CanvasScaler>(out var scaler))
+                {
+                    // 如果是 ScaleWithScreenSize 模式，Unity 官方建议用 scaleFactor 来微调全局缩放
+                    scaler.scaleFactor = scaleFactor;
+                }
+            }
+            KeepAlive.Core.Logger.Info("UIManager", $"UI 缩放已调整为: {scaleFactor}");
+        }
+
         // ── 内部辅助 ───────────────────────────────────────────
         /// <summary>
         /// 显示UI
@@ -316,7 +346,7 @@ namespace KeepAlive.Framework.UI
             data.UI.OnShow();
             data.IsVisible = true;
             PushToStack(data.UI.UIKey);
-            KeepAlive.Core.Logger.Info("UI", $"显示界面: {data.UI.UIKey}");
+            KeepAlive.Core.Logger.Info("UIManager", $"显示界面: {data.UI.UIKey}");
         }
         /// <summary>
         /// 移除UI
@@ -344,7 +374,7 @@ namespace KeepAlive.Framework.UI
                 {
                     DestroyUIData(data);
                     _uidata.Remove(evictKey);
-                    KeepAlive.Core.Logger.Info("UI", $"LRU 淘汰隐藏界面: {evictKey}");
+                    KeepAlive.Core.Logger.Info("UIManager", $"LRU 淘汰隐藏界面: {evictKey}");
                 }
             }
         }

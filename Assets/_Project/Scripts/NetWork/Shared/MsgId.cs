@@ -15,5 +15,11 @@ namespace Network.Shared
 
         C2S_Chat = 2001,
         S2C_Chat = 2002,
+
+        C2S_EnterRoom = 3001, 
+        S2C_RoomState = 3002,
+
+        C2S_LeaveRoom = 3003,
+        S2C_RoomClosed = 3004,
     }
 }

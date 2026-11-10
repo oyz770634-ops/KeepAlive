@@ -35,6 +35,6 @@ namespace Network.Transport
         /// <summary>
         /// 会话超时时间（秒）。超过这个时间没收到客户端任何包，就断开。
         /// </summary>
-        public float TimeoutSec = 30f;
+        public float TimeoutSec = 60f;
     }
 }

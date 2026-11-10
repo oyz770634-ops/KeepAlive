@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Concurrent;
+using Unity.VisualScripting;
 using UnityEngine;
 namespace KeepAlive.Core
 {
@@ -11,7 +12,6 @@ namespace KeepAlive.Core
         private static MainThreadDispatcher _instance;
         private static readonly ConcurrentQueue<Action> _queue = new ConcurrentQueue<Action>();
         private static bool _isQuitting;
-
         public static MainThreadDispatcher Instance
         {
             get
@@ -19,15 +19,16 @@ namespace KeepAlive.Core
                 if (_instance == null)
                 {
                     var go = new GameObject("[MainThreadDispatcher]");
+                    
                     _instance = go.AddComponent<MainThreadDispatcher>();
                     DontDestroyOnLoad(go);
                 }
                 return _instance;
             }
-        }
-
+        }        
         private void Awake()
         {
+            _isQuitting = false; // 强制重置，防止静态标记残留
             if (_instance != null && _instance != this)
             {
                 Destroy(gameObject);
@@ -42,8 +43,13 @@ namespace KeepAlive.Core
         /// <param name="action"></param>
         public static void Enqueue(Action action)
         {
+
             if (action == null) return;
-            if (_isQuitting) return;
+            if (_isQuitting)
+            {
+                Logger.Info("MainThreadDispatcher","isQuitting为true,不进行压栈操作");
+                return; 
+            }
             _queue.Enqueue(action);
         }
         /// <summary>

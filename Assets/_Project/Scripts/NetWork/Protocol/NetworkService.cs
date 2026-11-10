@@ -22,7 +22,7 @@ namespace Network.Protocol
 
         // --- 心跳配置与状态 ---
         private const float HeartbeatSendInterval = 3f; // 每 3 秒发一次 Ping
-        private const float HeartbeatTimeout = 10f;     // 超过 10 秒没收到任何包，判定假死
+        private const float HeartbeatTimeout = 30f;     // 超过 30 秒没收到任何包，判定假死
 
         /// <summary>
         /// 最后一次收到数据的时间
@@ -47,10 +47,10 @@ namespace Network.Protocol
         public event Action<ChannelError> OnDisconnected;
 
 
-        // ★ 新增：序列化器
+        // 新增：序列化器
         private readonly IMessageSerializer _serializer;
 
-        // ★ 新增：泛型 handler 注册映射，用于反注册
+        // 新增：泛型 handler 注册映射，用于反注册
         private readonly Dictionary<int, Dictionary<Delegate, Action<byte[]>>> _genericHandlers
             = new Dictionary<int, Dictionary<Delegate, Action<byte[]>>>();
 
@@ -156,7 +156,7 @@ namespace Network.Protocol
         }
 
 
-        // ★ 新增：泛型发送
+        // 新增：泛型发送
         /// <summary>
         /// 对象发送：序列化器把 message 转成 body，再加包头，再交给底层。
         /// </summary>
@@ -173,7 +173,7 @@ namespace Network.Protocol
             _channel.Send(packet);
         }
 
-        // ★ 新增：泛型注册
+        // 新增：泛型注册
         /// <summary>
         /// 对象接收：内部包一层 Action&lt;byte[]&gt; 注册到 MessageRouter，
         /// 收到字节时先反序列化成 T，再交给业务 handler。
@@ -199,7 +199,7 @@ namespace Network.Protocol
             _router.Register(msgId, wrapper);
         }
 
-        // ★ 新增：泛型反注册
+        // 新增：泛型反注册
         public void UnregisterHandler<T>(int msgId, Action<T> handler)
         {
             if (handler == null) return;

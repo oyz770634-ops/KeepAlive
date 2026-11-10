@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using UnityEngine;
 
 namespace KeepAlive.Core
 {
@@ -48,7 +47,12 @@ namespace KeepAlive.Core
         /// <param name="eventData"></param>
         public static void Publish<T>(T eventData) where T : IEvent
         {
-            if (!_eventDict.TryGetValue(typeof(T), out var existing) || existing == null) return;
+            // 加上这句，看看是不是发了之后根本没找到监听者
+            if (!_eventDict.TryGetValue(typeof(T), out var existing) || existing == null)
+            {
+                //KeepAlive.Core.Logger.Warning("EventBus", $"事件发出去了，但是没人在听: {typeof(T).FullName}");
+                return;
+            }
 
             // 快照：防止回调内部订阅/退订破坏遍历
             var list = existing.GetInvocationList();

@@ -11,14 +11,14 @@ namespace Network.Server
         private readonly GameServerManager _server;
         private readonly MessageCodec _codec;
 
-        // 上层业务层的心跳超时时间（10 秒）
-        private const float BusinessTimeout = 10f;
+        // 上层业务层的心跳超时时间（30 秒）
+        private const float BusinessTimeout = 30f;
 
 
-        // ★ 新增：序列化器
+        // 新增：序列化器
         private readonly IMessageSerializer _serializer;
 
-        // ★ 新增：泛型 handler 注册映射
+        // 新增：泛型 handler 注册映射
         private readonly Dictionary<int, Dictionary<Delegate, Action<ServerSession, byte[]>>> _genericHandlers
             = new Dictionary<int, Dictionary<Delegate, Action<ServerSession, byte[]>>>();
 
@@ -113,7 +113,7 @@ namespace Network.Server
         }
 
 
-        // ★ 新增：泛型注册
+        // 新增：泛型注册，Action<ServerSession, T> handler指的是注册的handler方法会得到ServerSession, T两个参数
         public void RegisterHandler<T>(int msgId, Action<ServerSession, T> handler)
         {
             if (handler == null) return;
@@ -135,7 +135,7 @@ namespace Network.Server
             else _handlers[msgId] = wrapper;
         }
 
-        // ★ 新增：泛型反注册
+        // 新增：泛型反注册
         public void UnregisterHandler<T>(int msgId, Action<ServerSession, T> handler)
         {
             if (handler == null) return;
@@ -156,7 +156,7 @@ namespace Network.Server
             }
         }
 
-        // ★ 新增：泛型定向发送
+        // 新增：泛型定向发送
         public void SendToSession<T>(ServerSession session, int msgId, T message)
         {
             if (session == null) return;
@@ -165,7 +165,7 @@ namespace Network.Server
             session.Send(packet);
         }
 
-        // ★ 新增：泛型广播
+        // 新增：泛型广播
         public void Broadcast<T>(int msgId, T message)
         {
             byte[] body = _serializer.Serialize(message);

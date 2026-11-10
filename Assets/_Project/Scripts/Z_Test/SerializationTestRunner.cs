@@ -40,7 +40,6 @@ public class SerializationTestRunner : MonoBehaviour
 
     void Start()
     {
-        if (MainThreadDispatcher.Instance != null) 
         if (autoRunOnStart) StartCoroutine(RunFullTest());
     }
 

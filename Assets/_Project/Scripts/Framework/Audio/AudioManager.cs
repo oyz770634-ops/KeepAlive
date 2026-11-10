@@ -47,7 +47,9 @@ namespace KeepAlive.Framework.Audio
         /// <summary>
         ///记录当前播放BGM的 key（不是 clip.name）
         /// </summary>
-        private string _currentBgmKey;   
+        private string _currentBgmKey;
+
+        private Transform _sfxRoot;
 
         private void Awake()
         {
@@ -69,6 +71,8 @@ namespace KeepAlive.Framework.Audio
             _uiSFXSource.playOnAwake = false;
             _uiSFXSource.volume = SFXVolume;
 
+            _sfxRoot = new GameObject("[3D_SFX_Pool]").transform;
+            _sfxRoot.SetParent(transform); // 挂在 AudioManager 节点下
             // 预生成 10 个 3D 音效源
             for (int i = 0; i < 10; i++)
             {
@@ -83,7 +87,7 @@ namespace KeepAlive.Framework.Audio
         private AudioSource CreateNewSource()
         {
             var go = new GameObject("SFX_Source");
-            go.transform.SetParent(transform);
+            go.transform.SetParent(_sfxRoot);
             var source = go.AddComponent<AudioSource>();
             source.playOnAwake = false;
             source.spatialBlend = 1.0f;

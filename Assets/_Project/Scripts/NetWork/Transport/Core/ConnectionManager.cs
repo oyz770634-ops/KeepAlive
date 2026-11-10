@@ -268,7 +268,9 @@ namespace Network.Transport
             }
             _client.Send(data);
         }
-
+        /// <summary>
+        /// 关闭重连？是否需要提供一个重连中的窗口并在返回时调用这个？
+        /// </summary>
         public void Close()
         {
             _isManualClose = true;

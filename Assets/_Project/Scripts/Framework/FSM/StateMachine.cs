@@ -32,12 +32,19 @@ namespace KeepAlive.Framework.FSM
         /// </summary>
         public async Task ChangeStateAsync(IState newState)
         {
-            if (newState == null) return;
+            if (newState == null)
+            {
+                Logger.Info("StateMachine", "状态为空");
+                return;
+            }
+
 
             // 1. 非切换中 + 同状态 → 直接忽略
             if (!IsTransitioning && IsSameState(CurrentState, newState))
+            {
+                Logger.Info("StateMachine", "非切换中且同状态忽略");
                 return;
-
+            }
             // 2. 切换中 → 只保留最新请求，覆盖旧的挂起请求
             if (IsTransitioning)
             {

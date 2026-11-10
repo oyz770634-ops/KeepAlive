@@ -20,7 +20,7 @@ namespace Network.Server
         // 记录最后一次收到该玩家消息的时间（用于服务端心跳剔除）
         public float LastRecvTime { get; set; }
 
-        // 【核心新增】每个 Session 必须有自己独立的 TCP 拆包缓存
+        //每个 Session 必须有自己独立的 TCP 拆包缓存
         public MessageCodec Codec { get; private set; }
 
         private readonly Action<byte[]> _sendAction;// 只持有"怎么发"
