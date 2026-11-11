@@ -2,6 +2,7 @@ using KeepAlive.Core;
 using KeepAlive.Framework;
 using KeepAlive.Framework.FSM;
 using KeepAlive.Framework.UI;
+using KeepAlive.Gameplay.Data;
 using KeepAlive.Gameplay.Events.UI;
 using KeepAlive.Gameplay.UI;
 using System.Threading;
@@ -58,7 +59,7 @@ namespace KeepAlive.Gameplay.States
         {
             Logger.Info("MultiplayerMenuState", "准备进入选人页面 (Host模式)...");
             // 切换到选人状态，传 true 表示是房主
-            _ = GameFlowManager.Instance.ChangeStateAsync(new CharacterSelectState(true));
+            _ = GameFlowManager.Instance.ChangeStateAsync(new CharacterSelectState(GameMode.MultiplayerHost));
         }
     }
 }

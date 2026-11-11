@@ -2,6 +2,7 @@ using KeepAlive.Core;
 using KeepAlive.Framework;
 using KeepAlive.Framework.FSM;
 using KeepAlive.Framework.UI;
+using KeepAlive.Gameplay.Data;
 using KeepAlive.Gameplay.Events.UI;
 using KeepAlive.Gameplay.UI;
 using System.Threading;
@@ -38,7 +39,7 @@ namespace KeepAlive.Gameplay.States
         private void OnRequestJoinRoom(RequestJoinRoomEvent evt)
         {
             // 把输入的 IP 和 Port 传给选人状态
-            _ = GameFlowManager.Instance.ChangeStateAsync(new CharacterSelectState(false, evt.IP, evt.Port));
+            _ = GameFlowManager.Instance.ChangeStateAsync(new CharacterSelectState(GameMode.MultiplayerClient, -1,evt.IP, evt.Port));
         }
 
         private void OnBackToMenu(BackToMultiplayerMenuEvent evt)

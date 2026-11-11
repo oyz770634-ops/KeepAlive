@@ -18,7 +18,7 @@ namespace KeepAlive.Gameplay.UI
         {
             // 绑定点击事件
             _btnMultiplayer.onClick.AddListener(OnClickMultiplayer);
-            _btnSinglePlayer.onClick.AddListener(() => Debug.Log("点击了单人模式"));
+            _btnSinglePlayer.onClick.AddListener(OnClickSinglePlayer);
             _btnSettings.onClick.AddListener(() => Debug.Log("点击了设置"));
             _btnQuit.onClick.AddListener(() => Application.Quit());
         }
@@ -27,6 +27,11 @@ namespace KeepAlive.Gameplay.UI
         {
             // 向事件总线广播：我要去多人模式
             EventBus.Publish(new GoToMultiplayerEvent());
+        }
+
+        private void OnClickSinglePlayer()
+        {
+            EventBus.Publish(new GoToSinglePlayerEvent());
         }
     }
 }

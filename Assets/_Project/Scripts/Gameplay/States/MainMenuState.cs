@@ -21,6 +21,7 @@ namespace KeepAlive.Gameplay.States
 
             // 监听跳转事件
             EventBus.Subscribe<GoToMultiplayerEvent>(OnGoToMultiplayer);
+            EventBus.Subscribe<GoToSinglePlayerEvent>(OnGoToSinglePlayer);
         }
 
         public void OnUpdate() { }
@@ -31,6 +32,8 @@ namespace KeepAlive.Gameplay.States
 
             // 取消事件监听，防止内存泄漏
             EventBus.Unsubscribe<GoToMultiplayerEvent>(OnGoToMultiplayer);
+            // 在 OnExitAsync 中退订
+            EventBus.Unsubscribe<GoToSinglePlayerEvent>(OnGoToSinglePlayer);
 
             // 关闭并彻底销毁界面，释放内存
             UIManager.Instance.CloseUI("UI_MainMenuPanel", destroy: true);
@@ -42,6 +45,11 @@ namespace KeepAlive.Gameplay.States
         {
             // 收到事件，切换状态机
             _ = GameFlowManager.Instance.ChangeStateAsync(new MultiplayerMenuState());
+        }
+
+        private void OnGoToSinglePlayer(GoToSinglePlayerEvent evt)
+        {
+            _ = GameFlowManager.Instance.ChangeStateAsync(new SaveSlotState());
         }
     }
 }

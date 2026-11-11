@@ -1,5 +1,6 @@
 using KeepAlive.Core;
 using KeepAlive.Gameplay.Data;
+using KeepAlive.Gameplay.Events.Net;
 using KeepAlive.Gameplay.Events.UI;
 using KeepAlive.Gameplay.Utils;
 using Network.Protocol;

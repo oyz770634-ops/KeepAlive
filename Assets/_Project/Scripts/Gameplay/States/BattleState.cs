@@ -1,15 +1,21 @@
-using UnityEngine;
 
-public class BattleState : MonoBehaviour
+using KeepAlive.Framework.FSM;
+using System.Threading;
+using System.Threading.Tasks;
+
+public class BattleState : IState
 {
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
-    void Start()
+    public Task OnEnterAsync(CancellationToken ct = default)
     {
-        
+        throw new System.NotImplementedException();
     }
 
-    // Update is called once per frame
-    void Update()
+    public Task OnExitAsync(CancellationToken ct = default)
+    {
+        throw new System.NotImplementedException();
+    }
+
+    public void OnUpdate()
     {
         
     }
