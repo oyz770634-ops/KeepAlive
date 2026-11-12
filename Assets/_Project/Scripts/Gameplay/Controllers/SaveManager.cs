@@ -7,13 +7,14 @@ using System.Security.Cryptography;
 using UnityEngine;
 using Network.Protocol; // 复用你写的 ProtobufNetSerializer
 using Logger = KeepAlive.Core.Logger;
+using KeepAlive.Gameplay.Data;
 
 namespace KeepAlive.Gameplay.Controllers
 {
     public static class SaveManager
     {
         // 密钥与 IV (实际项目中应拆分并随机生成，这里为演示固定)
-        private static readonly byte[] AesKey = Encoding.UTF8.GetBytes("KeepAlive_AES_Key_32Bytes_Length!!"); // 必须是 16/24/32 字节
+        private static readonly byte[] AesKey = Encoding.UTF8.GetBytes("KeepAlive_AES_Key_32Bytes_Length"); // 必须是 16/24/32 字节
         private static readonly byte[] HmacKey = Encoding.UTF8.GetBytes("KeepAlive_HMAC_Key_For_Integrity!");
 
         private static readonly IMessageSerializer _serializer = new ProtobufNetSerializer();
@@ -123,14 +124,14 @@ namespace KeepAlive.Gameplay.Controllers
 
         // ================== 3. 元数据单独存取 (供 UI 列表使用) ==================
 
-        public static void SaveMetaData(int slotIndex, Data.SaveSlotMetaData meta)
+        public static void SaveMetaData(int slotIndex, SaveSlotMetaData meta)
         {
             meta.LastSaveTime = DateTime.Now.ToString("yyyy/MM/dd HH:mm");
             string json = JsonUtility.ToJson(meta);
             File.WriteAllText(GetMetaPath(slotIndex), json);
         }
 
-        public static Data.SaveSlotMetaData LoadMetaData(int slotIndex)
+        public static SaveSlotMetaData LoadMetaData(int slotIndex)
         {
             string path = GetMetaPath(slotIndex);
             if (!File.Exists(path)) return new Data.SaveSlotMetaData { SlotIndex = slotIndex, HasData = false };
@@ -158,14 +159,14 @@ namespace KeepAlive.Gameplay.Controllers
         /// </summary>
         private static byte[] EncryptAndSign(byte[] rawData)
         {
-            using var aes = Aes.Create();
-            aes.Key = AesKey;
-            aes.GenerateIV();
+            using var aes = Aes.Create();//Aes.Create() 创建一个 AES 算法实例
+            aes.Key = AesKey;//Aes.Create() 在创建对象时会自动生成一个随机的强密钥。如果你不显式设置就用来加密，下次解密时密钥已经变了，必然失败。
+            aes.GenerateIV();//IV（初始化向量）：用于在 CBC 等模式下增加随机性，确保相同的明文每次加密结果不同。它同样会由 Create() 自动随机生成，且必须与密文一起保存，解密时需要它来还原数据。
             byte[] iv = aes.IV;
 
             // 1. AES 加密
             byte[] encryptedData;
-            using (var encryptor = aes.CreateEncryptor())
+            using (var encryptor = aes.CreateEncryptor())//CreateEncryptor() / CreateDecryptor()：这是最核心的方法。它们会根据你设置的 Key、IV、Mode 等参数，返回一个 ICryptoTransform 对象。这个对象才是真正执行加密或解密变换的“执行器”。
             {
                 encryptedData = encryptor.TransformFinalBlock(rawData, 0, rawData.Length);
             }
@@ -187,7 +188,9 @@ namespace KeepAlive.Gameplay.Controllers
             Buffer.BlockCopy(encryptedData, 0, finalFile, iv.Length, encryptedData.Length);
             Buffer.BlockCopy(hmac, 0, finalFile, iv.Length + encryptedData.Length, hmac.Length);
 
-            return finalFile;
+            return finalFile;// [IV 16字节][AES密文 N字节][HMAC 32字节]
+            //IV || ciphertext || HMAC-SHA256(HmacKey, IV || ciphertext)
+            //这是一个标准的 Encrypt-then - MAC 结构。
         }
 
         /// <summary>

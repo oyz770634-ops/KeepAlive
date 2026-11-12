@@ -3,11 +3,13 @@ using KeepAlive.Framework;
 using KeepAlive.Framework.FSM;
 using KeepAlive.Framework.UI;
 using KeepAlive.Gameplay.Controllers;
+using KeepAlive.Gameplay.Events.Net;
 using KeepAlive.Gameplay.Events.UI;
 using KeepAlive.Gameplay.UI;
 using System.Threading;
 using System.Threading.Tasks;
 using UnityEngine;
+using UnityEngine.Analytics;
 using Logger = KeepAlive.Core.Logger;
 
 namespace KeepAlive.Gameplay.States
@@ -32,7 +34,7 @@ namespace KeepAlive.Gameplay.States
             EventBus.Subscribe<RequestStartGameEvent>(OnRequestStartGame);
             EventBus.Subscribe<LeaveRoomEvent>(OnLeaveRoom);
             EventBus.Subscribe<RoomClosedEvent>(OnRoomClosed);
-
+            EventBus.Subscribe<GameStartEvent>(OnGameStart);
 
             //Logger.Info("RoomState", $"[{Time.realtimeSinceStartup}] 开始 await OpenUIAsync");
             var ui = await UIManager.Instance.OpenUIAsync<RoomUI>("UI_RoomPanel");
@@ -52,7 +54,7 @@ namespace KeepAlive.Gameplay.States
             EventBus.Unsubscribe<LeaveRoomEvent>(OnLeaveRoom);
             EventBus.Unsubscribe<RequestStartGameEvent>(OnRequestStartGame);
             EventBus.Unsubscribe<RoomClosedEvent>(OnRoomClosed);
-
+            EventBus.Unsubscribe<GameStartEvent>(OnGameStart);
 
             UIManager.Instance.CloseUI("UI_RoomPanel", destroy: true);
             await Task.CompletedTask;
@@ -68,10 +70,15 @@ namespace KeepAlive.Gameplay.States
             NetworkController.Instance.LeaveRoom(); // 统一调用这个
             _ = GameFlowManager.Instance.ChangeStateAsync(new MultiplayerMenuState());
         }
-
+        /// <summary>
+        /// host开启游戏
+        /// </summary>
+        /// <param name="evt"></param>
         private void OnRequestStartGame(RequestStartGameEvent evt)
         {
-            Logger.Warning("Gameplay", "网络开始游戏逻辑尚未接入，敬请期待！");
+            Logger.Info("RoomState", "向网络层请求开始游戏...");
+            // 通知网络层发包（只有房主会走到这里，因为客户端没有开始按钮）
+            NetworkController.Instance.RequestStartGame();
         }
 
         /// <summary>
@@ -84,6 +91,16 @@ namespace KeepAlive.Gameplay.States
         {
             // 此时网络已经在 NetworkController 里断开了
             _ = GameFlowManager.Instance.ChangeStateAsync(new MultiplayerMenuState());
+        }
+        /// <summary>
+        /// 客户端处理服务端的开始游戏广播
+        /// </summary>
+        /// <param name="evt"></param>
+        private void OnGameStart(GameStartEvent evt)
+        {
+            Logger.Info("RoomState", "收到网络同步开始事件，准备进入战斗场景");
+            // 状态机切换到战斗状态
+            _ = GameFlowManager.Instance.ChangeStateAsync(new BattleState());
         }
     }
 }

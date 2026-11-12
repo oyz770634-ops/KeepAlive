@@ -21,5 +21,8 @@ namespace Network.Shared
 
         C2S_LeaveRoom = 3003,
         S2C_RoomClosed = 3004,
+
+        C2S_StartGame = 3101, // 房主请求开始
+        S2C_StartGame = 3102, // 服务端广播开始
     }
 }

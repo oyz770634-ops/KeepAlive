@@ -39,4 +39,10 @@ namespace Network.Shared.Messages
     {
         [ProtoMember(1)] public string Reason;
     }
+
+    [ProtoContract]
+    public class C2S_StartGameMsg { } // 客户端请求开始
+
+    [ProtoContract]
+    public class S2C_StartGameMsg { } // 服务端广播开始
 }

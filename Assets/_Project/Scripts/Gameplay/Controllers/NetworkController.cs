@@ -138,6 +138,7 @@ namespace KeepAlive.Gameplay.Controllers
             //这里应该是我向服务模块注册委托，如果收到消息就执行OnServerReceiveEnterRoom方法并且会给我的方法提供参数
             _serverNetwork.RegisterHandler<C2S_EnterRoomMsg>((int)MsgId.C2S_EnterRoom, OnServerReceiveEnterRoom);
             _serverNetwork.RegisterHandler<C2S_LeaveRoomMsg>((int)MsgId.C2S_LeaveRoom, OnServerReceiveLeaveRoom);
+            _serverNetwork.RegisterHandler<C2S_StartGameMsg>((int)MsgId.C2S_StartGame, OnServerReceiveStartGame);
             _serverManager.OnSessionDisconnected += OnServerSessionDisconnected;
         }
         /// <summary>
@@ -151,6 +152,7 @@ namespace KeepAlive.Gameplay.Controllers
             //用于注册收到什么类型的消息后 监听消息并调用方法 其中泛型是具体的消息数据
             _clientNetwork.RegisterHandler<S2C_RoomStateMsg>((int)MsgId.S2C_RoomState, OnClientReceiveRoomState);
             _clientNetwork.RegisterHandler<S2C_RoomClosedMsg>((int)MsgId.S2C_RoomClosed, OnClientReceiveRoomClosed);
+            _clientNetwork.RegisterHandler<S2C_StartGameMsg>((int)MsgId.S2C_StartGame, OnClientReceiveStartGame);
             _clientNetwork.OnConnected += OnClientConnected;
             _clientNetwork.OnConnectFailed += OnClientConnectFailed;
             _clientNetwork.OnDisconnected += OnClientDisconnected;
@@ -238,6 +240,24 @@ namespace KeepAlive.Gameplay.Controllers
             }
         }
         /// <summary>
+        /// 服务端接收host客户端的start请求并广播
+        /// </summary>
+        /// <param name="session"></param>
+        /// <param name="req"></param>
+        private void OnServerReceiveStartGame(ServerSession session, C2S_StartGameMsg req)
+        {
+            // 简单校验：只有房主能发
+            if (session.PlayerId != _hostPlayerId)
+            {
+                Logger.Warning("NetworkController", "非房主尝试开始游戏，已拒绝");
+                return;
+            }
+
+            Logger.Info("NetworkController", "房主发起开始，服务端向全员广播开始指令");
+            // 广播给所有人（包括房主自己）
+            _serverNetwork.Broadcast((int)MsgId.S2C_StartGame, new S2C_StartGameMsg());
+        }
+        /// <summary>
         /// (寻找空位)
         ///逻辑：遍历 0, 1, 2, 3 这四个数字（假定房间固定4个位置）。
         ///对于每个数字，去检查当前玩家的集合里，有没有人的 SlotIndex 等于这个数字。
@@ -245,6 +265,7 @@ namespace KeepAlive.Gameplay.Controllers
         ///如果4个位置全被占了，返回 -1。
         /// </summary>
         /// <returns></returns>
+
         private int FindFreeSlot()
         {
             for (int i = 0; i < 4; i++)
@@ -395,7 +416,16 @@ namespace KeepAlive.Gameplay.Controllers
             StopNetwork(); // 彻底断开底层连接，不触发重连
             EventBus.Publish(new RoomClosedEvent { Reason = req.Reason });
         }
-       
+        /// <summary>
+        /// host客户端点击开始游戏
+        /// </summary>
+        /// <param name="rsp"></param>
+        private void OnClientReceiveStartGame(S2C_StartGameMsg rsp)
+        {
+            Logger.Info("NetworkController", "收到开始游戏广播，准备切换场景");
+            // 发布业务事件，让状态机去执行切场景
+            EventBus.Publish(new GameStartEvent());
+        }
         /// <summary>
         /// 重连成功后的业务恢复逻辑
         /// </summary>
@@ -442,6 +472,17 @@ namespace KeepAlive.Gameplay.Controllers
                 //StopNetwork();
                 // 核心修复：留出时间发 C2S_LeaveRoom
                 Invoke(nameof(StopNetwork), 0.5f);
+            }
+        }
+        /// <summary>
+        /// host客户端点击startUI后调用这里的逻辑
+        /// </summary>
+        public void RequestStartGame()
+        {
+            if (_clientNetwork != null)
+            {
+                Logger.Info("NetworkController", "客户端向服务端发送开始游戏请求");
+                _clientNetwork.Send((int)MsgId.C2S_StartGame, new C2S_StartGameMsg());
             }
         }
         private void Update()

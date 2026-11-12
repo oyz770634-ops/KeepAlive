@@ -75,7 +75,7 @@ namespace KeepAlive.Framework.Scene
 
             try
             {
-                // ① 发起加载（activateOnLoad: false → 旧场景和资源保持不动）
+                // 发起加载（activateOnLoad: false → 旧场景和资源保持不动）
                 var handle = Addressables.LoadSceneAsync(sceneKey, LoadSceneMode.Single, activateOnLoad: false);
                 await handle.Task;
 
@@ -87,21 +87,21 @@ namespace KeepAlive.Framework.Scene
                     return false;
                 }
 
-                // ② 加载完成，广播 100%（激活期间 UI 不会"卡"在 99%）
+                // 加载完成，广播 100%（激活期间 UI 不会"卡"在 99%）
                 EventBus.Publish(new SceneLoadProgressEvent { Progress = 1.0f });
 
-                // ③ 先卸载 Additive（它们持有的旧场景资源即将失效）
+                // 先卸载 Additive（它们持有的旧场景资源即将失效）
                 await UnloadAllAdditiveAsync();
 
-                // ④ 清理各模块（此时旧场景仍在，能正确 Destroy 其中的对象）
+                // 清理各模块（此时旧场景仍在，能正确 Destroy 其中的对象）
                 CleanupModules();
 
-                // ⑤ 激活新场景（Unity 会卸载旧主场景）
+                // 激活新场景（Unity 会卸载旧主场景）
                 if (!await ActivateWithTimeoutAsync(handle, sceneKey))
                 {
                     //if (handle.IsValid()) Addressables.Release(handle);
 
-                    // ★ 不 Release！activateTask 可能仍在后台跑，Release 会与它并发
+                    //    不 Release！activateTask 可能仍在后台跑，Release 会与它并发
                     //    handle 泄漏，但状态一致。业务收到 SceneLoadFailedEvent 后自行决策。
                     KeepAlive.Core.Logger.Error("Scene",
                         $"激活超时({_activateTimeout}s): {sceneKey}。" +
