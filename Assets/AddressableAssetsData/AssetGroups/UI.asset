@@ -15,6 +15,11 @@ MonoBehaviour:
   m_GroupName: UI
   m_GUID: 9c59cc954698da649ab743dba3a65a6d
   m_SerializeEntries:
+  - m_GUID: 01c40a71af9bf064fb625434aa072ef3
+    m_Address: UI_BattleHUD
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 4b69f695cedd76248ae374f6dac8984d
     m_Address: UI_RoomPanel
     m_ReadOnly: 0
@@ -47,6 +52,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: c453d00bc5269224ca0e5c18444b9fa7
     m_Address: UI_MultiplayerMenuPanel
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: cfe83300b65861b4d95b76ab06bbc37e
+    m_Address: UI_ResultPanel
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

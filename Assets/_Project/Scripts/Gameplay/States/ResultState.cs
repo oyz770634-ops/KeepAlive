@@ -1,16 +1,54 @@
-using UnityEngine;
+using System.Threading;
+using System.Threading.Tasks;
+using KeepAlive.Core;
+using KeepAlive.Framework;
+using KeepAlive.Framework.FSM;
+using KeepAlive.Framework.UI;
+using KeepAlive.Gameplay.Events.UI;
+using KeepAlive.Gameplay.UI;
 
-public class ResultState : MonoBehaviour
+namespace KeepAlive.Gameplay.States
 {
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
-    void Start()
+    public class ResultState : IState
     {
-        
-    }
+        private float _survivalTime;
 
-    // Update is called once per frame
-    void Update()
-    {
-        
+        public ResultState(float survivalTime)
+        {
+            _survivalTime = survivalTime;
+        }
+
+        public async Task OnEnterAsync(CancellationToken ct = default)
+        {
+            Logger.Info("ResultState", "进入结算状态");
+
+            EventBus.Subscribe<BackToMainMenuFromResultEvent>(OnBackToMenu);
+
+            // 打开结算面板
+            var ui = await UIManager.Instance.OpenUIAsync<ResultUI>("UI_ResultPanel");
+
+            if (ui is ResultUI resultUI)
+            {
+                resultUI.SetResult(_survivalTime);
+            }
+        }
+
+        public void OnUpdate() { }
+
+        public async Task OnExitAsync(CancellationToken ct = default)
+        {
+            Logger.Info("ResultState", "退出结算状态");
+
+            EventBus.Unsubscribe<BackToMainMenuFromResultEvent>(OnBackToMenu);
+            UIManager.Instance.CloseUI("UI_ResultPanel", destroy: true);
+
+            await Task.CompletedTask;
+        }
+
+        private void OnBackToMenu(BackToMainMenuFromResultEvent evt)
+        {
+            // 切回主菜单状态
+            _ = GameFlowManager.Instance.ChangeStateAsync(new MainMenuState());
+        }
     }
 }

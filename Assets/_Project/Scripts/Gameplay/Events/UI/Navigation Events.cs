@@ -61,9 +61,26 @@ namespace KeepAlive.Gameplay.Events.UI
         public int Port;
     }
 
-    // 网络连接失败事件（用于 UI 提示并退回选人界面）
+    /// <summary>
+    /// 网络连接失败事件（用于 UI 提示并退回选人界面）
+    /// </summary>
     public struct NetworkConnectFailedEvent : IEvent
     {
         public string Reason;
     }
+
+
+    /// <summary>
+    /// 战斗结束（触发结算）
+    /// </summary>
+    public struct GameOverEvent : IEvent
+    {
+        public float SurvivalTime;
+    }
+
+    /// <summary>
+    /// 从结算界面返回主菜单
+    /// </summary>
+    public struct BackToMainMenuFromResultEvent : IEvent { }
+
 }
