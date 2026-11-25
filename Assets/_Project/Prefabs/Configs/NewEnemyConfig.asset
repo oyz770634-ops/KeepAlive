@@ -15,7 +15,12 @@ MonoBehaviour:
   EnemyName: "\u666E\u901A\u50F5\u5C38"
   MaxHealth: 50
   MoveSpeed: 2
-  DetectRange: 10
+  DetectRange: 5
+  ChaseExitRange: 15
   AttackDamage: 10
   AttackCooldown: 1.5
   AttackRange: 1.2
+  LootTable: {fileID: 11400000, guid: 7983bf8ddfa269b41ba2077e2cfe3320, type: 2}
+  LootItemPrefab: {fileID: -2799407577184826344, guid: f1b9c07923691d340ae4bfa295a0a7bd, type: 3}
+  EnemyPrefab: {fileID: 8258557823809900023, guid: df1183b799291e946980fd53e5fda1d0, type: 3}
+  BleedChance: 0.3

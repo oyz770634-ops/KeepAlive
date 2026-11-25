@@ -11,13 +11,18 @@ namespace KeepAlive.Gameplay.States
 {
     public class ResultState : IState
     {
-        private float _survivalTime;
+        private float _survivalSeconds;
 
-        public ResultState(float survivalTime)
+        public ResultState(float survivalSeconds)
         {
-            _survivalTime = survivalTime;
+            _survivalSeconds = survivalSeconds;
         }
-
+        /// <summary>
+        /// 玩家死亡后由BattleState主动触发切换逻辑
+        /// 内部则进入结算面板逻辑
+        /// </summary>
+        /// <param name="ct"></param>
+        /// <returns></returns>
         public async Task OnEnterAsync(CancellationToken ct = default)
         {
             Logger.Info("ResultState", "进入结算状态");
@@ -29,7 +34,7 @@ namespace KeepAlive.Gameplay.States
 
             if (ui is ResultUI resultUI)
             {
-                resultUI.SetResult(_survivalTime);
+                resultUI.SetResult(_survivalSeconds);
             }
         }
 

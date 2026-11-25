@@ -42,8 +42,8 @@ namespace KeepAlive.Gameplay.Battle.Core.AI
 
         public void Update()
         {
-            // 如果丢失目标（走太远了），回到待机
-            if (_brain.DistanceToTarget > _brain.Config.DetectRange)
+            // 丢失目标（走出脱离距离），回到待机
+            if (_brain.DistanceToTarget > _brain.Config.ChaseExitRange)
             {
                 _brain.ChangeState(_brain.IdleState);
                 return;

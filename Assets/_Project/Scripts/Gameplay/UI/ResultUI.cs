@@ -1,9 +1,10 @@
+using KeepAlive.Core;
+using KeepAlive.Framework.UI;
+using KeepAlive.Gameplay.Events.UI;
+using System;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
-using TMPro;
-using KeepAlive.Framework.UI;
-using KeepAlive.Core;
-using KeepAlive.Gameplay.Events.UI;
 
 namespace KeepAlive.Gameplay.UI
 {
@@ -21,9 +22,12 @@ namespace KeepAlive.Gameplay.UI
             });
         }
 
-        public void SetResult(float time)
+        public void SetResult(float survivalSeconds)
         {
-            _txtSurvivalTime.text = $"KeepAlive: {time:F1} Minute";
+            if (_txtSurvivalTime == null) return;
+
+            var t = TimeSpan.FromSeconds(Mathf.Max(0f, survivalSeconds));
+            _txtSurvivalTime.text = $"Survived  {(int)t.TotalMinutes:00}:{t.Seconds:00}";
         }
     }
 }

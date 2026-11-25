@@ -1,14 +1,12 @@
 using KeepAlive.Framework;
 using KeepAlive.Framework.Scene;
 using KeepAlive.Framework.UI;
-using KeepAlive.Gameplay.Battle.Entities;
 using KeepAlive.Gameplay.Battle.Event;
 using KeepAlive.Gameplay.Battle.UI;
 using ResourcesWork;
 using System.Threading;
 using System.Threading.Tasks;
 using UnityEngine;
-using UnityEngine.Analytics;
 using EventBus = KeepAlive.Core.EventBus;
 using IState = KeepAlive.Framework.FSM.IState;
 using Logger = KeepAlive.Core.Logger;
@@ -23,62 +21,86 @@ namespace KeepAlive.Gameplay.States
         private IResourceHandle _playerPrefabHandle;
         private GameObject _playerInstance;
         private float _battleStartTime;
+        /// <summary>死亡后延迟进入结算，给死亡表现留时间</summary>
+        private const float DeathDelay = 2f;
+        private bool _playerDead;
+        private float _playerDeadAt;
+
+        /// <summary>
+        /// 场景切换由BattleState的OnEnterAsync触发，那么是否应该也由其切换呢？
+        /// </summary>
+        /// <param name="ct"></param>
+        /// <returns></returns>
         public async Task OnEnterAsync(CancellationToken ct = default)
         {
 
             Logger.Info("BattleState", "进入战斗状态，开始加载战斗场景");
+           
+            _playerDead = false;
             // 监听 BattleManager 发来的游戏结束信号
-            EventBus.Subscribe<GameOverEvent>(OnGameOver);
-            //EventBus.Subscribe<PlayerDiedEvent>(OnPlayerDied);
+            //EventBus.Subscribe<GameOverEvent>(OnGameOver);
+            EventBus.Subscribe<PlayerDiedEvent>(OnPlayerDied);
+          
+            EventBus.Subscribe<LevelCompletedEvent>(OnLevelCompleted);
             // 不需要打开任何 Loading UI！
             // 此时 SceneLoader 会发出 EventBus 事件，常驻的 TransitionCanvas 会自动收到并变黑
 
-            // 2. 调用场景加载器 (自动清理旧模块和资源)
+            // 调用场景加载器 (自动清理旧模块和资源)
             bool success = await SceneLoader.Instance.LoadSceneAsync("BattleScene");
-
-            if (success)
+            if (!success)
             {
-                // 2. 异步加载玩家预制体 (Key 必须和 Addressables 里的一致)
-                var handle = await ResourceManager.LoadAssetAsync<GameObject>("PlayerEntity");
-                if (handle != null && handle.Asset != null)
-                {
-                    _playerPrefabHandle = handle; // 缓存句柄防泄漏
-
-                    // 3. 寻找出生点
-                    Vector3 spawnPos = Vector3.zero;
-                    GameObject spawnPointObj = GameObject.Find("PlayerSpawnPoint");
-
-                    if (spawnPointObj != null)
-                    {
-                        spawnPos = spawnPointObj.transform.position;
-                    }
-                    else
-                    {
-                        Logger.Warning("BattleState", "场景中没有找到 PlayerSpawnPoint，默认在 (0,0) 生成");
-                    }
-
-                    // 4. 实例化玩家
-                    _playerInstance = Object.Instantiate(handle.Asset, spawnPos, Quaternion.identity);
-                    _playerInstance.name = "LocalPlayer"; // 改个名方便在 Hierarchy 里看
-
-                    Logger.Info("BattleState", $"玩家已生成于坐标: {spawnPos}");
-
-                    await UIManager.Instance.OpenUIAsync<BattleHUD>("UI_BattleHUD", UILayer.HUD);
-                }
-                else
-                {
-                    Logger.Error("BattleState", "战斗场景加载失败！");
-                }
+                Logger.Error("BattleState", "战斗场景加载失败！");
+                return;
             }
+            // 异步加载玩家预制体 (Key 必须和 Addressables 里的一致)
+            var handle = await ResourceManager.LoadAssetAsync<GameObject>("PlayerEntity");
+            if (handle == null && handle.Asset == null)
+            {
+                Logger.Error("BattleState", "玩家预制体加载失败！");
+                return;
+            }
+            _playerPrefabHandle = handle; // 缓存句柄防泄漏
+
+            // 寻找出生点
+            Vector3 spawnPos = Vector3.zero;
+            GameObject spawnPointObj = GameObject.Find("PlayerSpawnPoint");
+            if (spawnPointObj != null)
+                spawnPos = spawnPointObj.transform.position;
+            else
+                Logger.Warning("BattleState", "场景中没有找到 PlayerSpawnPoint，默认在 (0,0) 生成");
+            // 实例化玩家
+            _playerInstance = Object.Instantiate(handle.Asset, spawnPos, Quaternion.identity);
+            _playerInstance.name = "LocalPlayer"; // 改个名方便在 Hierarchy 里看
+            _battleStartTime = Time.time;              // 每局重置
+            Logger.Info("BattleState", $"玩家已生成于坐标: {spawnPos}");
+
+            await UIManager.Instance.OpenUIAsync<BattleHUD>("UI_BattleHUD", UILayer.HUD);
         }
 
-        public void OnUpdate() { }
+        public void OnUpdate()
+        {
+            if (!_playerDead) return;
+            if (GameFlowManager.Instance.IsTransitioning) return;
+            if (Time.time - _playerDeadAt < DeathDelay) return;
+
+            _playerDead = false;                        // 防重入
+            float survivalTime = Time.time - _battleStartTime;
+            _ = GameFlowManager.Instance.ChangeStateAsync(new ResultState(survivalTime));
+        }
 
         public async Task OnExitAsync(CancellationToken ct = default)
         {
             Logger.Info("BattleState", "退出战斗状态");
-            //EventBus.Unsubscribe<PlayerDiedEvent>(OnPlayerDied);
-            EventBus.Unsubscribe<GameOverEvent>(OnGameOver);
+           
+            EventBus.Unsubscribe<PlayerDiedEvent>(OnPlayerDied);
+            EventBus.Unsubscribe<LevelCompletedEvent>(OnLevelCompleted);
+            _playerDead = false;
+
+            // 对称原则：本状态打开的 UI 由本状态关闭
+            UIManager.Instance?.CloseUI("UI_BattleHUD", destroy: true);
+            //兜底关闭背包
+            UIManager.Instance?.CloseUI("UI_BackpackPanel", destroy: true);   
+            //EventBus.Unsubscribe<GameOverEvent>(OnGameOver);
             // 销毁玩家实例
             if (_playerInstance != null)
             {
@@ -95,22 +117,27 @@ namespace KeepAlive.Gameplay.States
             // 这里可以清理战斗内的 UI、对象池等
             await Task.CompletedTask;
         }
+
+        /// <summary>
+        /// 玩家死亡时被触发，通过PlayerStatys触发
+        /// 内部的Update自动走恢复逻辑，并延迟触发ResultState
+        /// </summary>
+        /// <param name="evt"></param>
         private void OnPlayerDied(PlayerDiedEvent evt)
         {
-            float survivalTime = Time.time - _battleStartTime;
-            Logger.Info("BattleState", $"玩家死亡，存活时间: {survivalTime} 秒");
+            if (_playerDead) return;
+            _playerDead = true;
+            _playerDeadAt = Time.time;
+            Logger.Info("BattleState", $"玩家死亡，{DeathDelay} 秒后进入结算");
+        }
 
-            // 切到结算状态
+        private void OnLevelCompleted(LevelCompletedEvent evt)
+        {
+            if (_playerDead) return;
+
+            float survivalTime = Time.time - _battleStartTime;
             _ = GameFlowManager.Instance.ChangeStateAsync(new ResultState(survivalTime));
         }
 
-
-        // 核心回调：收到结算指令，切换状态
-        private void OnGameOver(GameOverEvent evt)
-        {
-            Logger.Info("BattleState", $"收到游戏结束通知，存活时间：{evt.SurvivalTime}");
-            // 切到结算状态，把存活时间传过去
-            _ = GameFlowManager.Instance.ChangeStateAsync(new ResultState(evt.SurvivalTime));
-        }
     }
 }

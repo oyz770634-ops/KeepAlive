@@ -25,6 +25,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 5bc3c834c8c84c04ba89af17e4083742
+    m_Address: UI_BackpackPanel
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 7466f3829fd643744bc45116180259a4
     m_Address: UI_SaveSlotPanel
     m_ReadOnly: 0
@@ -57,6 +62,16 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: cfe83300b65861b4d95b76ab06bbc37e
     m_Address: UI_ResultPanel
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: d4074fa98d87b484583de97baf60bbfa
+    m_Address: UI_BackpackCell
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: d539bdd261cbc17448eea7114b728385
+    m_Address: UI_ItemCell
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

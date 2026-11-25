@@ -2,6 +2,9 @@ using KeepAlive.Gameplay.Battle.Data.Item;
 
 namespace KeepAlive.Gameplay.Battle.Core.Combat
 {
+    /// <summary>
+    /// 工厂模式分发开火逻辑最终存储在WeaponController中被调用，上层提供config这里通过config判断具体武器类型
+    /// </summary>
     public static class WeaponBehaviorFactory
     {
         public static IWeaponBehavior CreateBehavior(Data.Item.WeaponItemConfigSO config)

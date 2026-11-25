@@ -1,6 +1,7 @@
 using KeepAlive.Core;
 using KeepAlive.Framework;
 using KeepAlive.Framework.FSM;
+using KeepAlive.Framework.Scene;
 using KeepAlive.Framework.UI;
 using KeepAlive.Gameplay.Events.UI;
 using KeepAlive.Gameplay.UI;
@@ -14,7 +15,10 @@ namespace KeepAlive.Gameplay.States
         public async Task OnEnterAsync(CancellationToken ct = default)
         {
             //UI状态机实现事件监听，与跳转
-            Logger.Info("Gameplay", "进入主菜单状态");    
+            Logger.Info("Gameplay", "进入主菜单状态");
+
+            // 确保回到主菜单场景（战斗结束返回时 BattleScene 仍在）
+            await SceneLoader.Instance.EnsureSceneAsync("MainScene");
 
             // 异步加载并打开主菜单面板 (这里的 Key 必须和 Addressable 里的一致)
             await UIManager.Instance.OpenUIAsync<MainMenuUI>("UI_MainMenuPanel");

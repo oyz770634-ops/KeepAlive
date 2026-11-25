@@ -24,6 +24,9 @@ namespace KeepAlive.Framework.Scene
         /// <summary>进度广播的阈值（变化小于此值不广播）</summary>
         private const float ProgressThreshold = 0.01f;
 
+        /// <summary>当前主场景 key，用于 EnsureSceneAsync 判断</summary>
+        private string _currentSceneKey;
+
         private bool _isLoading;
 
         /// <summary>
@@ -110,6 +113,7 @@ namespace KeepAlive.Framework.Scene
                 }
 
                 KeepAlive.Core.Logger.Info("Scene", $"场景加载成功: {sceneKey}");
+                _currentSceneKey = sceneKey;
                 EventBus.Publish(new SceneLoadCompleteEvent { SceneKey = sceneKey });
                 return true;
             }
@@ -127,6 +131,30 @@ namespace KeepAlive.Framework.Scene
             {
                 _isLoading = false;
             }
+        }
+
+        /// <summary>
+        /// 确保当前处于指定场景：已在则直接返回，不在才加载。
+        /// 用于"状态前置条件"场景，如主菜单/大厅。
+        /// </summary>
+        public async Task<bool> EnsureSceneAsync(string sceneKey)
+        {
+            if (string.IsNullOrEmpty(sceneKey))
+            {
+                KeepAlive.Core.Logger.Error("Scene", "EnsureSceneAsync: sceneKey 为空");
+                return false;
+            }
+
+            if (_currentSceneKey == sceneKey) return true;
+
+            // 兜底：启动时场景可能不是通过 SceneLoader 加载的（如编辑器直接运行）
+            if (SceneManager.GetActiveScene().name == sceneKey)
+            {
+                _currentSceneKey = sceneKey;
+                return true;
+            }
+
+            return await LoadSceneAsync(sceneKey);
         }
 
         // ── Additive 场景 ─────────────────────────────────────

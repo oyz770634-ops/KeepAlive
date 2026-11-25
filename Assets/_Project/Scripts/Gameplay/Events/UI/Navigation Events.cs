@@ -69,15 +69,6 @@ namespace KeepAlive.Gameplay.Events.UI
         public string Reason;
     }
 
-
-    /// <summary>
-    /// 战斗结束（触发结算）
-    /// </summary>
-    public struct GameOverEvent : IEvent
-    {
-        public float SurvivalTime;
-    }
-
     /// <summary>
     /// 从结算界面返回主菜单
     /// </summary>
