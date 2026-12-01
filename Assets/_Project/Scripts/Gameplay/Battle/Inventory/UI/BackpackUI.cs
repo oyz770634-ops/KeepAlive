@@ -37,8 +37,7 @@ namespace KeepAlive.Gameplay.Battle.UI
         private PlayerBackpackPresenter _presenter;
         private readonly List<ContainerPanelUI> _containerPanels = new();
 
-        /// <summary>当前正在拖拽的物品（跨面板丢弃用）</summary>
-        public ItemInstance DraggingItem { get; set; }
+     
         public PlayerInventory Inventory => _inventory;
         public PlayerItemUser ItemUser => _itemUser;
 
@@ -75,6 +74,7 @@ namespace KeepAlive.Gameplay.Battle.UI
 
         public override void OnHide()
         {
+            CancelAllDrags();
             gameObject.SetActive(false);
         }
 
@@ -126,6 +126,23 @@ namespace KeepAlive.Gameplay.Battle.UI
         {
             foreach (var panel in _containerPanels)
                 if (panel != null) panel.Refresh();
+        }
+
+        /// <summary>关闭面板时取消所有拖拽：销毁悬浮块 + 清各面板状态。上游：OnHide；下游：ContainerPanelUI.CancelDrag</summary>
+        private void CancelAllDrags()
+        {
+            // 1. 销毁 DragLayer 里的拖拽块（物品数据未变，安全）
+            if (_dragLayer != null)
+            {
+                for (int i = _dragLayer.childCount - 1; i >= 0; i--)
+                    Destroy(_dragLayer.GetChild(i).gameObject);
+            }
+
+            // 2. 清各容器面板的拖拽状态 + 预览
+            foreach (var panel in _containerPanels)
+                if (panel != null) panel.CancelDrag();
+
+           
         }
     }
 }

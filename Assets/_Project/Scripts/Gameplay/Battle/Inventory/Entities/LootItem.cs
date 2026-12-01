@@ -50,6 +50,7 @@ namespace KeepAlive.Gameplay.Battle.Entities
         public string ItemName => _config != null ? _config.ItemName : string.Empty;
         public Sprite ItemIcon => _config != null ? _config.ItemSprite : null;
         public int Amount => _amount;
+        public BaseItemConfigSO Config => _config;
 
         /// <summary>拾取提示文案</summary>
         public string GetPrompt()

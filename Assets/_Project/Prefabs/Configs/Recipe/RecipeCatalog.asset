@@ -1,0 +1,16 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 402c3dac70586e346a0a6e11ccf1d59d, type: 3}
+  m_Name: RecipeCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::KeepAlive.Gameplay.Battle.Crafting.RecipeCatalogSO
+  AllRecipes:
+  - {fileID: 11400000, guid: fe436febafa1b874d9ca284531a47d26, type: 2}

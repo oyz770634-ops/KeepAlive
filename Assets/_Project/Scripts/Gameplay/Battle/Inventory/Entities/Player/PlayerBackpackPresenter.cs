@@ -1,5 +1,6 @@
 using KeepAlive.Core;
 using KeepAlive.Framework.UI;
+using KeepAlive.Gameplay.Battle.Crafting;
 using KeepAlive.Gameplay.Battle.Event;
 using KeepAlive.Gameplay.Battle.UI;
 using KeepAlive.Gameplay.Controllers;
@@ -62,7 +63,10 @@ namespace KeepAlive.Gameplay.Battle.Entities.Player
 
         private async void Open()
         {
-            var ui = await UIManager.Instance.OpenUIAsync<BackpackUI>(BackpackUIKey, UILayer.HUD);
+            // 互斥：关闭制作面板（不恢复输入，本面板接管）
+            FindFirstObjectByType<CraftingPresenter>()?.ForceClose();
+
+            var ui = await UIManager.Instance.OpenUIAsync<BackpackUI>(BackpackUIKey, UILayer.Popup);
             if (ui == null) return;
 
             // 加载期间玩家可能已死亡
@@ -87,6 +91,11 @@ namespace KeepAlive.Gameplay.Battle.Entities.Player
             if (restoreInput) _inputHandler?.SetBlocked(false);
         }
 
+        /// <summary>强制关闭（供其它面板互斥调用，不恢复输入）。上游：CraftingPresenter.Open；下游：Close</summary>
+        public void ForceClose()
+        {
+            Close(restoreInput: false);
+        }
         private bool IsDead()
         {
             return _status != null && _status.Data != null && _status.Data.IsDead;

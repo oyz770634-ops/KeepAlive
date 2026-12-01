@@ -56,14 +56,17 @@ namespace KeepAlive.Gameplay.Battle.UI
             // 拾取后 NearbyPickups 变化会触发 Refresh
         }
 
-        /// <summary>拖拽物品到本面板 → 丢弃</summary>
+        /// <summary>拖拽到本面板 → 丢弃。上游：EventSystem 的 OnDrop；下游：PlayerItemUser.Drop</summary>
         public void OnDrop(PointerEventData eventData)
         {
-            var item = _owner?.DraggingItem;
-            if (item == null || _owner?.ItemUser == null) return;
+            // 从拖拽源取物品（不再依赖 DraggingItem，避免 OnEndDrag 先清空的时序问题）
+            var cell = eventData.pointerDrag != null
+                ? eventData.pointerDrag.GetComponent<ItemCellUI>()
+                : null;
+            if (cell == null || cell.Item == null) return;
+            if (_owner == null || _owner.ItemUser == null) return;
 
-            _owner.ItemUser.Drop(item);
-            // 丢弃后 OnInventoryChanged → 各容器面板自动刷新
+            _owner.ItemUser.Drop(cell.Item);
         }
 
         private void OnDestroy()

@@ -67,6 +67,11 @@ namespace KeepAlive.Gameplay.Battle.Entities
         {
             if (collision.CompareTag("Player")) return; // 忽略自己人 
 
+            // 区域/拾取物等纯 Trigger 不阻挡子弹（否则子弹一进区域就被回收）
+            if (collision.isTrigger && !collision.TryGetComponent<IDamageable>(out _))
+                return;
+
+
             // 击退（沿子弹飞行方向） 先击退（目标还活着，卡肉才有意义）
             if (collision.TryGetComponent<Rigidbody2D>(out var hitRb))
             {

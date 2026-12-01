@@ -29,5 +29,8 @@ namespace KeepAlive.Gameplay.Battle.Data.Item
         [Min(1)] public int Width = 1;   // 占几列（横）
         [Min(1)] public int Height = 1;  // 占几行（竖）
         public bool CanRotate = true;    // 是否允许旋转 90°
+
+        [Header("描述")]
+        [TextArea(2, 5)] public string Description;   // 物品介绍（Tooltip 显示）
     }
 }

@@ -1,6 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!1 &1809777593882027579
+--- !u!1 &2678499676902482292
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -8,52 +8,29 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 1909843337349866810}
-  - component: {fileID: 6264569101939695556}
+  - component: {fileID: 6619849188373915431}
   m_Layer: 0
-  m_Name: Animator
+  m_Name: FirePoint
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &1909843337349866810
+--- !u!4 &6619849188373915431
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1809777593882027579}
+  m_GameObject: {fileID: 2678499676902482292}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 235088075004826837}
+  m_Father: {fileID: 5767265305710106748}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!95 &6264569101939695556
-Animator:
-  serializedVersion: 7
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1809777593882027579}
-  m_Enabled: 1
-  m_Avatar: {fileID: 0}
-  m_Controller: {fileID: 0}
-  m_CullingMode: 0
-  m_UpdateMode: 0
-  m_ApplyRootMotion: 0
-  m_LinearVelocityBlending: 0
-  m_StabilizeFeet: 0
-  m_AnimatePhysics: 0
-  m_WarningMessage: 
-  m_HasTransformHierarchy: 1
-  m_AllowConstantClipSamplingOptimization: 1
-  m_KeepAnimatorStateOnDisable: 0
-  m_WriteDefaultValuesOnDisable: 0
 --- !u!1 &2907508152212764539
 GameObject:
   m_ObjectHideFlags: 0
@@ -76,6 +53,9 @@ GameObject:
   - component: {fileID: 2136655613865154906}
   - component: {fileID: 7987105909212223342}
   - component: {fileID: -4735196284691122134}
+  - component: {fileID: 4399040170579709910}
+  - component: {fileID: 1701998021680792902}
+  - component: {fileID: -3875688404033983698}
   m_Layer: 0
   m_Name: PlayerEntity
   m_TagString: Player
@@ -96,7 +76,6 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 235088075004826837}
   - {fileID: 5767265305710106748}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -145,16 +124,16 @@ SpriteRenderer:
   m_AutoUVMaxAngle: 89
   m_LightmapParameters: {fileID: 0}
   m_GlobalIlluminationMeshLod: 0
-  m_SortingLayerID: 0
-  m_SortingLayer: 0
-  m_SortingOrder: 1
+  m_SortingLayerID: -42024575
+  m_SortingLayer: 4
+  m_SortingOrder: 0
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 21300000, guid: 7d07cfda5bae7834faeef2f56e7b6508, type: 3}
+  m_Sprite: {fileID: 4035959289877228764, guid: 90dff4803f35f7f46aa37d07776971e0, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
-  m_Size: {x: 1, y: 2}
+  m_Size: {x: 0.53125, y: 0.90625}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
@@ -182,7 +161,7 @@ Rigidbody2D:
   m_ExcludeLayers:
     serializedVersion: 2
     m_Bits: 0
-  m_Interpolate: 0
+  m_Interpolate: 1
   m_SleepingMode: 1
   m_CollisionDetection: 0
   m_Constraints: 4
@@ -220,8 +199,8 @@ CapsuleCollider2D:
   m_UsedByEffector: 0
   m_CompositeOperation: 0
   m_CompositeOrder: 0
-  m_Offset: {x: 0, y: -0.50000054}
-  m_Size: {x: 1, y: 1}
+  m_Offset: {x: 0, y: 0.25}
+  m_Size: {x: 0.4, y: 0.4}
   m_Direction: 0
 --- !u!114 &2610625799673287603
 MonoBehaviour:
@@ -248,7 +227,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0bbf2579059a4b440b640ab0c37371bc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::KeepAlive.Gameplay.Battle.Entities.PlayerController
-  _animator: {fileID: 6264569101939695556}
+  _animator: {fileID: 4399040170579709910}
 --- !u!114 &2890658746189888350
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -316,7 +295,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7c237b37bedd1644d9877fe8e558ec1f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::KeepAlive.Gameplay.Battle.Entities.PlayerEquipment
-  _weaponPivot: {fileID: 5767265305710106748}
 --- !u!114 &2136655613865154906
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -341,6 +319,9 @@ MonoBehaviour:
   _startingBandage: {fileID: 11400000, guid: 99cdc7bf4dc1c4444883640fb43f05f5, type: 2}
   _startingBandageAmount: 3
   _startingClothes: {fileID: 11400000, guid: d12dfd033d393d747bce509326897574, type: 2}
+  _testClothMaterial: {fileID: 11400000, guid: d12dfd033d393d747bce509326897574, type: 2}
+  _testClothMaterialAmount: 2
+  _recipeCatalog: {fileID: 11400000, guid: 7b02112403b610e4ab219cbd362333a4, type: 2}
 --- !u!114 &7987105909212223342
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -366,38 +347,53 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::KeepAlive.Gameplay.Battle.Entities.Player.PlayerItemUser
   _lootItemPrefab: {fileID: -2799407577184826344, guid: f1b9c07923691d340ae4bfa295a0a7bd, type: 3}
---- !u!1 &3044648821195074150
-GameObject:
+--- !u!95 &4399040170579709910
+Animator:
+  serializedVersion: 7
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 235088075004826837}
-  m_Layer: 0
-  m_Name: AnimationRoot
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &235088075004826837
-Transform:
+  m_GameObject: {fileID: 2907508152212764539}
+  m_Enabled: 1
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 9100000, guid: 4e54573439e026f4d8f4d6ec92e7263c, type: 2}
+  m_CullingMode: 0
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
+  m_WarningMessage: 
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
+--- !u!114 &1701998021680792902
+MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3044648821195074150}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 1909843337349866810}
-  m_Father: {fileID: 7454170085904533029}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_GameObject: {fileID: 2907508152212764539}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cb1cd0b4515e0394689784ef29f07e6e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::KeepAlive.Gameplay.Battle.Entities.WeaponController
+  _firePoint: {fileID: 6619849188373915431}
+--- !u!114 &-3875688404033983698
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2907508152212764539}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 21f578d2a146d114493afe4f16abbe8d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::KeepAlive.Gameplay.Battle.Crafting.CraftingPresenter
 --- !u!1 &4951002441172629421
 GameObject:
   m_ObjectHideFlags: 0
@@ -426,6 +422,7 @@ Transform:
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 6619849188373915431}
   m_Father: {fileID: 7454170085904533029}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}

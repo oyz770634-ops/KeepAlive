@@ -1,11 +1,13 @@
 using KeepAlive.Framework;
 using KeepAlive.Framework.Scene;
 using KeepAlive.Framework.UI;
+using KeepAlive.Gameplay.Battle;
 using KeepAlive.Gameplay.Battle.Event;
 using KeepAlive.Gameplay.Battle.UI;
 using ResourcesWork;
 using System.Threading;
 using System.Threading.Tasks;
+using Unity.VisualScripting;
 using UnityEngine;
 using EventBus = KeepAlive.Core.EventBus;
 using IState = KeepAlive.Framework.FSM.IState;
@@ -70,8 +72,17 @@ namespace KeepAlive.Gameplay.States
                 Logger.Warning("BattleState", "场景中没有找到 PlayerSpawnPoint，默认在 (0,0) 生成");
             // 实例化玩家
             _playerInstance = Object.Instantiate(handle.Asset, spawnPos, Quaternion.identity);
+            // ← 新增：相机绑定本地玩家并立即对齐
+            var cameraFollow = Object.FindFirstObjectByType<CameraFollowSystem>();
+            if (cameraFollow != null)
+            {
+                cameraFollow.SetTarget(_playerInstance.transform);
+                cameraFollow.SnapToTarget();
+            }
             _playerInstance.name = "LocalPlayer"; // 改个名方便在 Hierarchy 里看
             _battleStartTime = Time.time;              // 每局重置
+                                                       // var follow = FindFirstObjectByType<CameraFollow>();
+         
             Logger.Info("BattleState", $"玩家已生成于坐标: {spawnPos}");
 
             await UIManager.Instance.OpenUIAsync<BattleHUD>("UI_BattleHUD", UILayer.HUD);

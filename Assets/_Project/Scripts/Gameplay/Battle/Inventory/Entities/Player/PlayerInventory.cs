@@ -1,7 +1,8 @@
-﻿using System;
-using System.Collections.Generic;
-using KeepAlive.Gameplay.Battle.Core;
+﻿using KeepAlive.Gameplay.Battle.Core;
+using KeepAlive.Gameplay.Battle.Crafting;
 using KeepAlive.Gameplay.Battle.Data.Item;
+using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace KeepAlive.Gameplay.Battle.Entities.Player
@@ -32,6 +33,9 @@ namespace KeepAlive.Gameplay.Battle.Entities.Player
 
         /// <summary>Items 属性的快照缓存，避免每次访问都分配新 List</summary>
         private readonly List<ItemInstance> _itemSnapshot = new();
+
+        /// <summary>已解锁配方 ID 集合。上游：UnlockRecipe/初始化；下游：CraftingService.GetUnlockedRecipes</summary>
+        private readonly HashSet<string> _unlockedRecipes = new HashSet<string>();
 
         // ══════════════════════════════════════════════════
         // ② 对外事件（变化广播，表现层订阅）
@@ -151,6 +155,18 @@ namespace KeepAlive.Gameplay.Battle.Entities.Player
             return count;
         }
 
+        /// <summary>统计某物品配置的总数量（跨所有容器）。上游：CraftingService.CanCraft；下游：AllContainers</summary>
+        public int CountOf(BaseItemConfigSO config)
+        {
+            if (config == null) return 0;
+            int count = 0;
+            foreach (var container in AllContainers())
+                foreach (var item in container.GetAllItems())
+                    if (item.Config == config)
+                        count += item.StackCount;
+            return count;
+        }
+
         /// <summary>
         /// 所有容器面板：Hands 固定存在，其余由"具体装备实例是否带容器"决定。
         /// 上游：AllContainers / BackpackUI.RebuildContainerPanels；下游：TryAddPanel
@@ -230,6 +246,34 @@ namespace KeepAlive.Gameplay.Battle.Entities.Player
             bool removed = item.ParentContainer.Remove(item);
             if (removed) OnInventoryChanged?.Invoke();
             return removed;
+        }
+
+        /// <summary>跨容器移动：源容器移除 + 目标容器放置，失败回滚。上游：ContainerPanelUI.OnDrop；下游：GridContainer</summary>
+        public bool TryMoveToContainer(ItemInstance item, GridContainer target, int x, int y, bool rotated)
+        {
+            if (item == null || target == null) return false;
+
+            var source = item.ParentContainer;
+            if (source == null) return false;
+
+            // 同容器：走现有逻辑（内部已处理移除/放置）
+            if (source == target) return target.TryMove(item, x, y, rotated);
+
+            if (!target.CanPlace(item, x, y, rotated)) return false;
+
+            int oldX = item.GridX;
+            int oldY = item.GridY;
+            bool oldRotated = item.Rotated;
+
+            source.Remove(item);
+            if (!target.TryPlace(item, x, y, rotated))
+            {
+                source.TryPlace(item, oldX, oldY, oldRotated);   // 回滚
+                return false;
+            }
+
+            OnInventoryChanged?.Invoke();
+            return true;
         }
 
         // ══════════════════════════════════════════════════
@@ -359,6 +403,31 @@ namespace KeepAlive.Gameplay.Battle.Entities.Player
                 EquipmentSlotType.Armor => item.Config is ArmorConfigSO,
                 _ => false   // 未来新槽默认不可放，直到加 case
             };
+        }
+
+        // ══════════════════════════════════════════════════
+        // ⑨ 配方解锁
+        // ══════════════════════════════════════════════════
+
+        /// <summary>解锁配方。上游：蓝图拾取/初始化；下游：_unlockedRecipes</summary>
+        public void UnlockRecipe(string recipeId)
+        {
+            if (string.IsNullOrEmpty(recipeId)) return;
+            _unlockedRecipes.Add(recipeId);
+        }
+
+        /// <summary>配方是否已解锁。上游：CraftingService/UI；下游：_unlockedRecipes</summary>
+        public bool IsRecipeUnlocked(string recipeId)
+        {
+            return !string.IsNullOrEmpty(recipeId) && _unlockedRecipes.Contains(recipeId);
+        }
+
+        /// <summary>批量解锁基础配方（初始化时由 CraftingService 调用）。上游：CraftingService.Init；下游：UnlockRecipe</summary>
+        public void UnlockBaseRecipes(IEnumerable<RecipeSO> baseRecipes)
+        {
+            foreach (var recipe in baseRecipes)
+                if (recipe != null && recipe.IsBaseRecipe)
+                    UnlockRecipe(recipe.RecipeId);
         }
     }
 }

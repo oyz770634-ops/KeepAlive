@@ -24,13 +24,14 @@ namespace KeepAlive.Gameplay.Battle.Entities.Player
         private PlayerConfigSO _config;
         // 依赖抽象，而不是具体的 InputManager
         private IInputProvider _inputProvider;
-
+        private int _lastDirection;   // 最后朝向（0=Down 1=Up 2=Left 3=Right）
         private void Awake()
         {
             _rb = GetComponent<Rigidbody2D>();
             _spriteRenderer = GetComponent<SpriteRenderer>();
             _playerStatus = GetComponent<PlayerStatus>();
             if (_animator == null) _animator = GetComponentInChildren<Animator>();
+          
         }
         private void Start()
         {
@@ -50,7 +51,7 @@ namespace KeepAlive.Gameplay.Battle.Entities.Player
             if (_runtimeData == null || _runtimeData.IsDead || _inputProvider == null) return;
             UpdateStateMachine();
             DriveAnimator();
-            HandleSpriteFlip();
+            //HandleSpriteFlip();
         }
 
         private void FixedUpdate()
@@ -92,13 +93,19 @@ namespace KeepAlive.Gameplay.Battle.Entities.Player
         /// <summary>
         /// Speed 是连续量，需要轮询调用
         /// </summary>
+
+       
         private void DriveAnimator()
         {
             if (_animator == null) return;
 
             // 读取 RuntimeData 里的状态来驱动动画
             _animator.SetFloat("Speed", _currentVelocity.magnitude);
-            
+
+           
+
+            UpdateDirection();
+
         }
         /// <summary>
         /// IsDead/IsCrouching 是离散量,状态改变后才调用而非轮询
@@ -109,36 +116,40 @@ namespace KeepAlive.Gameplay.Battle.Entities.Player
             if (_animator == null) return;
             _animator.SetBool("IsDead", state == PlayerState.Dead);
             _animator.SetBool("IsCrouching", state == PlayerState.Crouch);
-        }
-
-        private void HandleSpriteFlip()
-        {
-            Vector2 inputDir = _inputProvider.MoveInput;
-
-            if (inputDir == Vector2.zero)
-            {
-                // 静止时，根据鼠标屏幕位置计算世界坐标（简化处理，实际联机时要同步翻转状态）
-                if (_inputProvider.AimScreenPosition.x > Screen.width / 2f) _spriteRenderer.flipX = false;
-                else _spriteRenderer.flipX = true;
-            }
-            else
-            {
-                if (inputDir.x > 0.1f) _spriteRenderer.flipX = false;
-                else if (inputDir.x < -0.1f) _spriteRenderer.flipX = true;
-            }
-        }
+        }   
 
         public void Die()
         {          
             _currentVelocity = Vector2.zero;
             _rb.linearVelocity = Vector2.zero;
             _inputProvider = null;             // 彻底断开输入，连 Update 都不进
-            //if (_animator != null) _animator.SetBool("IsDead", true);
+            if (_animator != null)
+            {
+                _animator.SetBool("IsDead", true);
+
+                // 兜底：不依赖 Any State 转换，直接播放对应方向的死亡状态
+                string[] dirs = { "Down", "Up", "Left", "Right" };
+                string dir = dirs[Mathf.Clamp(_lastDirection, 0, 3)];
+                _animator.Play($"Die_{dir}", 0, 0f);
+
+                // 验证用日志：打印实际是否在 Die 状态
+                Debug.Log($"[Death] IsDead={_animator.GetBool("IsDead")} state={_animator.GetCurrentAnimatorStateInfo(0).IsName($"Base Layer.Die.Die_{dir}")}");
+            }
             // 可以顺便把碰撞体关了，防止尸体挡子弹
             foreach (var col in GetComponents<Collider2D>())
                 col.enabled = false;
         }
 
+        /// <summary>4 向方向：移动时按主导轴更新，静止保持最后方向。上游：DriveAnimator；下游：Animator.SetInteger</summary>
+        private void UpdateDirection()
+        {
+            var dir = _currentVelocity;
+            if (dir.sqrMagnitude < 0.001f) return;
+
+            bool horizontal = Mathf.Abs(dir.x) >= Mathf.Abs(dir.y);
+            _animator.SetFloat("MoveX", horizontal ? Mathf.Sign(dir.x) : 0f);
+            _animator.SetFloat("MoveY", horizontal ? 0f : Mathf.Sign(dir.y));
+        }
         private void OnDestroy()
         {
             if (_runtimeData != null)

@@ -14,6 +14,7 @@ GameObject:
   - component: {fileID: 3172598500585302913}
   - component: {fileID: 8258557823809900023}
   - component: {fileID: -8265277732393634536}
+  - component: {fileID: 424691342212075609}
   m_Layer: 7
   m_Name: EnemyEntity
   m_TagString: Enemy
@@ -81,16 +82,16 @@ SpriteRenderer:
   m_AutoUVMaxAngle: 89
   m_LightmapParameters: {fileID: 0}
   m_GlobalIlluminationMeshLod: 0
-  m_SortingLayerID: 0
-  m_SortingLayer: 0
-  m_SortingOrder: 1
+  m_SortingLayerID: -42024575
+  m_SortingLayer: 4
+  m_SortingOrder: 0
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 21300000, guid: 7d07cfda5bae7834faeef2f56e7b6508, type: 3}
+  m_Sprite: {fileID: 4723107735738678597, guid: e26624062e4dcf341afcbec572a050e0, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
-  m_Size: {x: 1, y: 2}
+  m_Size: {x: 0.5, y: 0.84375}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
@@ -118,7 +119,7 @@ Rigidbody2D:
   m_ExcludeLayers:
     serializedVersion: 2
     m_Bits: 0
-  m_Interpolate: 0
+  m_Interpolate: 1
   m_SleepingMode: 1
   m_CollisionDetection: 0
   m_Constraints: 4
@@ -156,8 +157,8 @@ CapsuleCollider2D:
   m_UsedByEffector: 0
   m_CompositeOperation: 0
   m_CompositeOrder: 0
-  m_Offset: {x: 0, y: -0.50000054}
-  m_Size: {x: 1, y: 1}
+  m_Offset: {x: 0, y: 0.25}
+  m_Size: {x: 0.4, y: 0.4}
   m_Direction: 0
 --- !u!114 &8258557823809900023
 MonoBehaviour:
@@ -175,6 +176,7 @@ MonoBehaviour:
   _knockbackStun: 0.15
   _hitFlashColor: {r: 1, g: 0.35, b: 0.35, a: 1}
   _deadColor: {r: 0.45, g: 0.45, b: 0.45, a: 1}
+  _animator: {fileID: 0}
 --- !u!114 &-8265277732393634536
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -187,3 +189,25 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b38355c119a6ce1478b171def56a2962, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::KeepAlive.Gameplay.Battle.Core.AI.EnemyBrain
+--- !u!95 &424691342212075609
+Animator:
+  serializedVersion: 7
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5896454658588832990}
+  m_Enabled: 1
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 9100000, guid: 0e8c122844b6d8649a2ef98027cf537d, type: 2}
+  m_CullingMode: 0
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
+  m_WarningMessage: 
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0

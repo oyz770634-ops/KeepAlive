@@ -25,6 +25,10 @@ namespace KeepAlive.Gameplay.Battle.UI
         [Header("提示")]
         [SerializeField] private TextMeshProUGUI _toastText;
 
+        [Header("区域")]
+        [SerializeField] private TextMeshProUGUI _zoneNameText;
+
+
         private Coroutine _toastCoroutine;
         public override void OnInit()
         {
@@ -39,6 +43,9 @@ namespace KeepAlive.Gameplay.Battle.UI
             EventBus.Subscribe<InteractPromptChangedEvent>(OnInteractPromptChanged);
 
             EventBus.Subscribe<GameplayToastEvent>(OnGameplayToast);
+
+            // 订阅区域变化
+            EventBus.Subscribe<ZoneChangedEvent>(OnZoneChanged, replayLast: true);
         }
 
         public override void OnDestroyUI()
@@ -53,6 +60,8 @@ namespace KeepAlive.Gameplay.Battle.UI
             EventBus.Unsubscribe<InteractPromptChangedEvent>(OnInteractPromptChanged);
 
             EventBus.Unsubscribe<GameplayToastEvent>(OnGameplayToast);
+
+            EventBus.Unsubscribe<ZoneChangedEvent>(OnZoneChanged);
         }
 
         // ── 事件回调 ──
@@ -108,6 +117,16 @@ namespace KeepAlive.Gameplay.Battle.UI
             _toastCoroutine = StartCoroutine(HideToastAfter(2f));
         }
 
+
+        /// <summary>区域切换时刷新区域名。上游：ZoneSystem 发 ZoneChangedEvent；下游：_zoneNameText</summary>
+        private void OnZoneChanged(ZoneChangedEvent evt)
+        {
+            if (_zoneNameText == null) return;
+
+            string zoneName = evt.NewZone != null ? evt.NewZone.ZoneName : string.Empty;
+            _zoneNameText.text = zoneName;
+            _zoneNameText.gameObject.SetActive(!string.IsNullOrEmpty(zoneName));
+        }
         private IEnumerator HideToastAfter(float delay)
         {
             yield return new WaitForSeconds(delay);

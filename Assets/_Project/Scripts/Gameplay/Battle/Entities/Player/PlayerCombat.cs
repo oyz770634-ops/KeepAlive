@@ -1,5 +1,6 @@
 using KeepAlive.Gameplay.Battle.Core.Input;
 using KeepAlive.Gameplay.Battle.Data;
+using KeepAlive.Gameplay.Battle.Data.Item;
 using KeepAlive.Gameplay.Battle.Event;
 using UnityEngine;
 using EventBus = KeepAlive.Core.EventBus;
@@ -17,9 +18,11 @@ namespace KeepAlive.Gameplay.Battle.Entities.Player
         private WeaponController _currentWeapon;
         private IInputProvider _inputProvider;
         private PlayerRuntimeData _runtimeData;   // 替代 _isDead
+        private Animator _animator;   // 玩家动画（攻击触发用）
         private void Awake()
         {
             _mainCamera = Camera.main;
+            _animator = GetComponentInChildren<Animator>();
         }
         private void Start()
         {
@@ -89,7 +92,8 @@ namespace KeepAlive.Gameplay.Battle.Entities.Player
             if (_inputProvider.AttackPressed)
             {
                 Vector2 aimDir = _weaponPivot.right;
-                _currentWeapon.TryFire(aimDir);
+                if(_currentWeapon.TryFire(aimDir))
+                    PlayAttackAnim(aimDir);   //  传入瞄准方向 开火成功才播动画（空枪/冷却不播）
             }
         }
         /// <summary>
@@ -110,6 +114,20 @@ namespace KeepAlive.Gameplay.Battle.Entities.Player
                 PlayerState.Sprint => true,   // 未来可改为"精度下降"而不是禁止
                 _ => true,
             };
+        }
+
+
+        /// <summary>开火时按瞄准方向设置 Blender 参数，保证动画朝向与弹道一致。上游：HandleShooting；下游：Animator.SetFloat/SetTrigger</summary>
+        private void PlayAttackAnim(Vector2 aimDir)
+        {
+            if (_animator == null) return;
+
+            bool horizontal = Mathf.Abs(aimDir.x) >= Mathf.Abs(aimDir.y);
+            _animator.SetFloat("AttackX", horizontal ? Mathf.Sign(aimDir.x) : 0f);
+            _animator.SetFloat("AttackY", horizontal ? 0f : Mathf.Sign(aimDir.y));
+
+            _animator.SetTrigger(_currentWeapon.Config is RangedWeaponConfigSO
+                ? "AttackPistol" : "AttackMelee");
         }
     }
 }

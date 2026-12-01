@@ -27,6 +27,14 @@ namespace KeepAlive.Gameplay.Battle.UI
             Refresh();
         }
 
+        /// <summary>拖放装备到槽（内部校验类型 + 回滚）。上游：EquipmentSlotUI.OnDrop；下游：PlayerInventory.EquipToSlot</summary>
+        public void TryEquip(EquipmentSlotType type, ItemInstance item)
+        {
+            if (_inventory == null || item == null) return;
+            _inventory.EquipToSlot(type, item);   // 内部 CanEquipTo 校验
+            Refresh();
+        }
+
         /// <summary>刷新所有槽的内容</summary>
         public void Refresh()
         {

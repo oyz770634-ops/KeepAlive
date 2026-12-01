@@ -1,3 +1,4 @@
+using KeepAlive.Gameplay.Battle.Data.Item;
 using KeepAlive.Gameplay.Battle.Entities.Player;
 using UnityEngine;
 
@@ -9,6 +10,7 @@ namespace KeepAlive.Gameplay.Battle.Core
     /// </summary>
     public interface IPickupable
     {
+        BaseItemConfigSO Config { get; }
         string ItemName { get; }     // 物品名
         Sprite ItemIcon { get; }     // 图标
         int Amount { get; }          // 剩余数量

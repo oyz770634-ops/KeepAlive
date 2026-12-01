@@ -62,21 +62,23 @@ namespace KeepAlive.Gameplay.Battle.Entities.Player
 
             var config = item.Config;
             int amount = item.StackCount;
-
-            _inventory.ConsumeStack(item, amount);   // 数据移除 + 触发刷新
-
-            if (_lootItemPrefab != null && PoolManager.Instance != null)
-            {
-                var loot = PoolManager.Instance.Spawn(_lootItemPrefab, 5);
-                if (loot != null)
-                {
-                    Vector3 offset = new Vector3(Random.Range(-0.5f, 0.5f), Random.Range(-0.5f, 0.5f), 0f);
-                    loot.transform.position = transform.position + offset;
-                    loot.Setup(config, _lootItemPrefab, amount);
-                }
-            }
-
+            _inventory.ConsumeStack(item, amount);
+            SpawnItemAtFeet(config, amount);
             return true;
+        }
+
+        /// <summary>在玩家脚下生成一个掉落物。上游：Drop / CraftingService.Craft；下游：PoolManager.Spawn</summary>
+        public void SpawnItemAtFeet(BaseItemConfigSO config, int amount)
+        {
+            if (config == null || amount <= 0) return;
+            if (_lootItemPrefab == null || PoolManager.Instance == null) return;
+
+            var loot = PoolManager.Instance.Spawn(_lootItemPrefab, 5);
+            if (loot == null) return;
+
+            Vector3 offset = new Vector3(Random.Range(-0.5f, 0.5f), Random.Range(-0.5f, 0.5f), 0f);
+            loot.transform.position = transform.position + offset;
+            loot.Setup(config, _lootItemPrefab, amount);
         }
     }
 

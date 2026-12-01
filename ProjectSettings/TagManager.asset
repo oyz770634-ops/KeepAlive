@@ -42,5 +42,23 @@ TagManager:
   - name: Default
     uniqueID: 0
     locked: 0
+  - name: Ground
+    uniqueID: 119315919
+    locked: 0
+  - name: Decor
+    uniqueID: 3253478543
+    locked: 0
+  - name: Item
+    uniqueID: 3101018445
+    locked: 0
+  - name: Sortable
+    uniqueID: 4252942721
+    locked: 0
+  - name: Effect
+    uniqueID: 883467681
+    locked: 0
+  - name: Roof
+    uniqueID: 89786291
+    locked: 0
   m_RenderingLayers:
   - Default

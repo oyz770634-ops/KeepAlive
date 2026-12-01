@@ -28,6 +28,12 @@ namespace KeepAlive.Gameplay.Battle.Entities
 
         private SpriteRenderer _sr;
         private Coroutine _flashCoroutine;//启动StartCoroutine(FlashRoutine());后拿到的句柄
+
+        [Header("动画")]
+        [SerializeField] private Animator _animator;   // 僵尸 Animator（本物体上的）
+        private int _lastDirection;   // 最后朝向：0=Down 1=Up 2=Left 3=Right，静止时保持
+
+
         private float _hitStunUntil;
 
         public bool IsDead => _runtimeData != null && _runtimeData.IsDead;
@@ -41,6 +47,7 @@ namespace KeepAlive.Gameplay.Battle.Entities
             _brain = GetComponent<EnemyBrain>();
 
             _sr = GetComponent<SpriteRenderer>();
+            if (_animator == null) _animator = GetComponent<Animator>();
         }
 
         private void OnEnable() // 改用 OnEnable，配合对象池
@@ -83,13 +90,29 @@ namespace KeepAlive.Gameplay.Battle.Entities
             if (Time.time < _hitStunUntil) return;    // ← 硬直中不覆盖击退速度
             _rb.linearVelocity = direction * _config.MoveSpeed;
             // 这里可以加动画控制，比如 _animator.SetBool("IsWalking", true);
+            if (_animator != null)
+            {
+                _animator.SetFloat("Speed", direction.magnitude * _config.MoveSpeed);
+                UpdateDirection(direction);
+            }
         }
 
         public void StopMove()
         {
             if (_rb != null) _rb.linearVelocity = Vector2.zero;
             // 这里可以加动画控制，比如 _animator.SetBool("IsWalking", false);
+            if (_animator != null) _animator.SetFloat("Speed", 0f);
         }
+        /// <summary>4 向方向：按主导轴更新朝向。上游：Move；下游：Animator.SetInteger</summary>
+        private void UpdateDirection(Vector2 dir)
+        {
+            if (dir.sqrMagnitude < 0.0001f) return;
+
+            bool horizontal = Mathf.Abs(dir.x) >= Mathf.Abs(dir.y);
+            _animator.SetFloat("MoveX", horizontal ? Mathf.Sign(dir.x) : 0f);
+            _animator.SetFloat("MoveY", horizontal ? 0f : Mathf.Sign(dir.y));
+        }
+
 
         public void TryAttack(Transform target)
         {
@@ -98,6 +121,8 @@ namespace KeepAlive.Gameplay.Battle.Entities
             if (Time.time < _nextAttackTime) return;
 
             _nextAttackTime = Time.time + _config.AttackCooldown;
+
+            if (_animator != null) _animator.SetTrigger("Attack");   
 
             if (target.TryGetComponent<PlayerStatus>(out var playerStatus))
             {
@@ -144,6 +169,7 @@ namespace KeepAlive.Gameplay.Battle.Entities
         private void HandleDied()
         {
             StopMove();   // ← 死亡立即停住物理，避免尸体滑行
+            if (_animator != null) _animator.SetBool("IsDead", true);
             // 视觉：停止闪红并变灰，尸体可辨识
             if (_flashCoroutine != null) { StopCoroutine(_flashCoroutine); _flashCoroutine = null; }
             if (_sr != null) _sr.color = _deadColor;
@@ -201,8 +227,15 @@ namespace KeepAlive.Gameplay.Battle.Entities
         public void OnSpawn()
         {
             _nextAttackTime = 0f;
-            _hitStunUntil = 0f;                   
+            _hitStunUntil = 0f;
             if (_sr != null) _sr.color = Color.white;   // 池复用恢复颜色
+            // 池复用：把 Animator 恢复到默认状态（参数归零 + 回到 Idle）
+            if (_animator != null)
+            {
+                _animator.Rebind();
+                _animator.Update(0f);
+            }
+            _lastDirection = 0;
         }
         public void OnDespawn()
         {
@@ -210,5 +243,10 @@ namespace KeepAlive.Gameplay.Battle.Entities
             if (_sr != null) _sr.color = Color.white;
             StopMove();
         }
+
+
+
+
+
     }
 }

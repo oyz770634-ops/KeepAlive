@@ -20,6 +20,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 41227ce2b66325541bf5f89f1540c332
+    m_Address: UI_CraftingPanel
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 4b69f695cedd76248ae374f6dac8984d
     m_Address: UI_RoomPanel
     m_ReadOnly: 0

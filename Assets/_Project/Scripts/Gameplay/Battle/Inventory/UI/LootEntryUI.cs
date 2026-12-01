@@ -1,12 +1,13 @@
 using KeepAlive.Gameplay.Battle.Core;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace KeepAlive.Gameplay.Battle.UI
 {
     /// <summary>附近物品列表项</summary>
-    public class LootEntryUI : MonoBehaviour
+    public class LootEntryUI : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
     {
         [SerializeField] private Image _icon;
         [SerializeField] private TextMeshProUGUI _nameText;
@@ -34,6 +35,17 @@ namespace KeepAlive.Gameplay.Battle.UI
                 _button.onClick.RemoveAllListeners();
                 _button.onClick.AddListener(() => _owner.OnEntryClicked(_pickup));
             }
+        }
+
+        public void OnPointerEnter(PointerEventData e)
+        {
+            if (_pickup != null && _pickup.Config != null)
+                ItemTooltipUI.ShowFor(_pickup.Config, e.position);
+        }
+
+        public void OnPointerExit(PointerEventData e)
+        {
+            ItemTooltipUI.HideTooltip();
         }
     }
 }

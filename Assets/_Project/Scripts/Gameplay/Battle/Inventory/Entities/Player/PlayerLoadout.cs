@@ -1,4 +1,5 @@
 using KeepAlive.Gameplay.Battle.Core;
+using KeepAlive.Gameplay.Battle.Crafting;
 using KeepAlive.Gameplay.Battle.Data.Item;
 using UnityEngine;
 
@@ -31,6 +32,13 @@ namespace KeepAlive.Gameplay.Battle.Entities.Player
         [SerializeField] private ConsumableConfigSO _startingBandage;
         [SerializeField] private int _startingBandageAmount = 3;
         [SerializeField] private ClothesConfigSO _startingClothes;
+        [Header("测试：制作材料")]
+        [SerializeField] private ClothesConfigSO _testClothMaterial;   // 背包里的衣服（撕绷带用）
+        [SerializeField] private int _testClothMaterialAmount = 1;
+
+
+        [Header("配方")]
+        [SerializeField] private RecipeCatalogSO _recipeCatalog;
 
         private void Start()
         {
@@ -67,6 +75,10 @@ namespace KeepAlive.Gameplay.Battle.Entities.Player
                     inventory.EquipToSlot(EquipmentSlotType.Clothes, clothesItem);
             }
 
+            // 3.5 测试：背包里放一件衣服，供"撕绷带"制作使用（不装备）
+            if (_testClothMaterial != null && _testClothMaterialAmount > 0)
+                inventory.AddItem(_testClothMaterial, _testClothMaterialAmount);
+
             // 4. 最后装备远程武器
             if (_startingRanged != null)
             {
@@ -74,6 +86,10 @@ namespace KeepAlive.Gameplay.Battle.Entities.Player
                 if (weaponItem != null)
                     inventory.EquipToSlot(EquipmentSlotType.PrimaryWeapon, weaponItem);
             }
+
+            // 5. 解锁基础配方（生成时做，避免 UI 打开时再算）
+            if (_recipeCatalog != null)
+                inventory.UnlockBaseRecipes(_recipeCatalog.AllRecipes);
         }
     }
 }
