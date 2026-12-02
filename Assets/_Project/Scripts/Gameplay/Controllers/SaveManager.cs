@@ -25,7 +25,7 @@ namespace KeepAlive.Gameplay.Controllers
         private static string GetSavePath(int slot) => Path.Combine(Application.persistentDataPath, $"Save_{slot}.sav");
         private static string GetMetaPath(int slot) => Path.Combine(Application.persistentDataPath, $"Save_{slot}.meta");
         private static string GetTempPath(int slot) => Path.Combine(Application.persistentDataPath, $"Save_{slot}.tmp");
-
+        private static string GetBackupPath(int slot) => Path.Combine(Application.persistentDataPath, $"Save_{slot}.bak");
 
 
         // ================== 1. 核心泛型读写接口 (AES + HMAC + 原子写入) ==================
@@ -44,14 +44,15 @@ namespace KeepAlive.Gameplay.Controllers
                 // 2. AES 加密 + HMAC 签名
                 byte[] finalPayload = EncryptAndSign(rawData);
 
-                // 3. 原子写入 (先写临时文件，再替换)
+                // 3. 原子写入 (先写临时文件，再替换；旧档保留为 .bak)
                 string tempPath = GetTempPath(slotIndex);
                 string savePath = GetSavePath(slotIndex);
+                string backupPath = GetBackupPath(slotIndex);
 
                 await File.WriteAllBytesAsync(tempPath, finalPayload);
 
                 if (File.Exists(savePath))
-                    File.Replace(tempPath, savePath, null);
+                    File.Replace(tempPath, savePath, backupPath);   // 旧 .sav → .bak
                 else
                     File.Move(tempPath, savePath);
 
@@ -68,32 +69,44 @@ namespace KeepAlive.Gameplay.Controllers
         /// </summary>
         public static async Task<T> LoadAsync<T>(int slotIndex) where T : class
         {
-            string savePath = GetSavePath(slotIndex);
-            if (!File.Exists(savePath)) return null;
+            // ① 主档
+            var result = await TryLoadFromPath<T>(GetSavePath(slotIndex));
+            if (result != null) return result;
+
+            // ② 回滚：尝试备份
+            string backupPath = GetBackupPath(slotIndex);
+            if (File.Exists(backupPath))
+            {
+                Logger.Warning("SaveManager", $"槽位 {slotIndex} 主档损坏/缺失，尝试回滚 .bak");
+                var backup = await TryLoadFromPath<T>(backupPath);
+                if (backup != null)
+                {
+                    Logger.Info("SaveManager", $"槽位 {slotIndex} 已从备份恢复");
+                    return backup;
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>按路径读取并解密/反序列化（防御性，失败返回 null）。</summary>
+        private static async Task<T> TryLoadFromPath<T>(string path) where T : class
+        {
+            if (!File.Exists(path)) return null;
 
             try
             {
-                byte[] fileData = await File.ReadAllBytesAsync(savePath);
-
-                // 1. HMAC 校验 + AES 解密
+                byte[] fileData = await File.ReadAllBytesAsync(path);
                 byte[] rawData = VerifyAndDecrypt(fileData);
-                if (rawData == null)
-                {
-                    Logger.Error("SaveManager", $"存档 {slotIndex} 被篡改或损坏，拒绝加载！");
-                    return null;
-                }
-
-                // 2. Protobuf 反序列化
+                if (rawData == null) return null;
                 return _serializer.Deserialize<T>(rawData);
             }
             catch (Exception e)
             {
-                Logger.Error("SaveManager", $"读取槽位 {slotIndex} 异常: {e.Message}");
-                return null; // 防御性加载，防止上层崩溃
+                Logger.Error("SaveManager", $"读取 {path} 异常: {e.Message}");
+                return null;
             }
         }
-
-
 
         // ================== 2. 自动保存与防抖 ==================
 
@@ -146,8 +159,16 @@ namespace KeepAlive.Gameplay.Controllers
 
         public static void DeleteSave(int slotIndex)
         {
-            string[] paths = { GetSavePath(slotIndex), GetMetaPath(slotIndex) };
-            foreach (var p in paths) { if (File.Exists(p)) File.Delete(p); }
+            string[] paths =
+            {
+                GetSavePath(slotIndex),
+                GetMetaPath(slotIndex),
+                GetBackupPath(slotIndex),
+                GetTempPath(slotIndex),
+            };
+
+            foreach (var p in paths)
+                if (File.Exists(p)) File.Delete(p);
         }
 
 

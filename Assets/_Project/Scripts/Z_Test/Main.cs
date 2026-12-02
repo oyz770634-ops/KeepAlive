@@ -1,10 +1,11 @@
-using KeepAlive.Framework;
+using Unity.VisualScripting;
 using UnityEngine;
-using UnityEngine.Tilemaps;
+using Logger = KeepAlive.Core.Logger;
 
 public class Main : MonoBehaviour
 {
-    Tilemap tilemap;
-    TilemapRenderer tilemapRenderer;
-    //Grid Grid;
+    private void Start()
+    {
+        Logger.Error("Main", $"Application.persistentDataPath: {Application.persistentDataPath}");
+    }
 }
