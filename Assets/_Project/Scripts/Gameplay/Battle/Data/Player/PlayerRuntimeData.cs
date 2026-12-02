@@ -167,14 +167,21 @@ namespace KeepAlive.Gameplay.Battle.Data
         /// <summary>
         /// 用于读档恢复状态
         /// </summary>
-        public void LoadState(float health, float hunger, Vector2 pos)
+        /// <summary>用于读档恢复状态</summary>
+        public void LoadState(float health, float hunger, float thirst, float temperature, bool bleeding, Vector2 pos)
         {
             CurrentHealth = Mathf.Clamp(health, 0, MaxHealth);
             CurrentHunger = Mathf.Clamp(hunger, 0, MaxHunger);
+            CurrentThirst = Mathf.Clamp(thirst, 0, MaxThirst);
+            Temperature = Mathf.Clamp(temperature, 0, MaxTemperature);
+            IsBleeding = bleeding;
             Position = pos;
 
             OnHealthChanged?.Invoke(CurrentHealth, MaxHealth);
             OnHungerChanged?.Invoke(CurrentHunger, MaxHunger);
+            OnThirstChanged?.Invoke(CurrentThirst, MaxThirst);
+            OnTemperatureChanged?.Invoke(Temperature);
+            OnBleedingChanged?.Invoke(IsBleeding);
         }
 
         /// <summary>扣除口渴。上游：SurvivalSystem.ApplyDecays；下游：OnThirstChanged 事件</summary>

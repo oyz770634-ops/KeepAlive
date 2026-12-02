@@ -4,6 +4,8 @@ using KeepAlive.Gameplay.Battle.Data;
 using KeepAlive.Gameplay.Battle.Data.Item;
 using KeepAlive.Gameplay.Battle.Event;
 using KeepAlive.Gameplay.Battle.System;
+using KeepAlive.Gameplay.Data;
+using KeepAlive.Gameplay.Save;
 using System;
 using UnityEngine;
 using Logger = KeepAlive.Core.Logger;
@@ -14,7 +16,7 @@ namespace KeepAlive.Gameplay.Battle.Entities.Player
     /// 持有 RuntimeData，管生命/饥饿/死亡
     /// </summary>
     [RequireComponent(typeof(PlayerController))] // 确保有控制脚本
-    public class PlayerStatus : MonoBehaviour, IDamageable
+    public class PlayerStatus : MonoBehaviour, IDamageable, ISaveable
     {
         [Header("配置")]
         [SerializeField] private PlayerConfigSO _config; // 拖入你创建的玩家配置资产
@@ -85,6 +87,37 @@ namespace KeepAlive.Gameplay.Battle.Entities.Player
             _runtimeData.TakeDamage(damage);
         }
 
+        // ── ISaveable  接口实现（存储） ──
+        public string SaveKey => "PlayerStatus";
+        public void Capture(SaveData data)
+        {
+            if (Data == null) return;
+
+            data.Player = new PlayerSaveData
+            {
+                PosX = transform.position.x,
+                PosY = transform.position.y,
+                Health = Data.CurrentHealth,
+                Hunger = Data.CurrentHunger,
+                Thirst = Data.CurrentThirst,
+                Temperature = Data.Temperature,
+                IsBleeding = Data.IsBleeding,
+            };
+        }
+        public void Restore(SaveData data)
+        {
+            if (data?.Player == null || Data == null) return;
+
+            Data.LoadState(
+                data.Player.Health,
+                data.Player.Hunger,
+                data.Player.Thirst,
+                data.Player.Temperature,
+                data.Player.IsBleeding,
+                new Vector2(data.Player.PosX, data.Player.PosY));
+
+            transform.position = new Vector3(data.Player.PosX, data.Player.PosY, transform.position.z);
+        }
         // ── 内部状态同步 ──
         private void HandleHealthChanged(float current, float max) => BroadcastStatus();
         private void HandleHungerChanged(float current, float max) => BroadcastStatus();

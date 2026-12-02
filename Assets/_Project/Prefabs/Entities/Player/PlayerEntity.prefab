@@ -56,6 +56,7 @@ GameObject:
   - component: {fileID: 4399040170579709910}
   - component: {fileID: 1701998021680792902}
   - component: {fileID: -3875688404033983698}
+  - component: {fileID: -3807073446823599294}
   m_Layer: 0
   m_Name: PlayerEntity
   m_TagString: Player
@@ -271,6 +272,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::KeepAlive.Gameplay.Battle.Entities.PlayerInventory
   _handsWidth: 2
   _handsHeight: 2
+  _itemDb: {fileID: 11400000, guid: e33e45f75c4e7bf4e84bf778ef44cbd4, type: 2}
 --- !u!114 &4948685496061571551
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -394,6 +396,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 21f578d2a146d114493afe4f16abbe8d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::KeepAlive.Gameplay.Battle.Crafting.CraftingPresenter
+--- !u!114 &-3807073446823599294
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2907508152212764539}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: de24ac8e3ca8ec443b1783123fcd0d8e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::KeepAlive.Gameplay.Battle.UI.SettingsPresenter
 --- !u!1 &4951002441172629421
 GameObject:
   m_ObjectHideFlags: 0

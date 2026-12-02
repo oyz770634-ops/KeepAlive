@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c59596180f05534b891dcb21473f360, type: 3}
   m_Name: Plank
   m_EditorClassIdentifier: Assembly-CSharp::KeepAlive.Gameplay.Battle.Data.Item.MaterialConfigSO
-  ItemId: 0
+  ItemId: 7
   ItemName: Plank
   ItemSprite: {fileID: 0}
   Type: 3
@@ -20,3 +20,4 @@ MonoBehaviour:
   Width: 1
   Height: 1
   CanRotate: 1
+  Description: 

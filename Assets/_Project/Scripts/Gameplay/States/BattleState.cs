@@ -4,6 +4,9 @@ using KeepAlive.Framework.UI;
 using KeepAlive.Gameplay.Battle;
 using KeepAlive.Gameplay.Battle.Event;
 using KeepAlive.Gameplay.Battle.UI;
+using KeepAlive.Gameplay.Controllers;
+using KeepAlive.Gameplay.Data;
+using KeepAlive.Gameplay.Save;
 using ResourcesWork;
 using System.Threading;
 using System.Threading.Tasks;
@@ -72,6 +75,9 @@ namespace KeepAlive.Gameplay.States
                 Logger.Warning("BattleState", "场景中没有找到 PlayerSpawnPoint，默认在 (0,0) 生成");
             // 实例化玩家
             _playerInstance = Object.Instantiate(handle.Asset, spawnPos, Quaternion.identity);
+            // 读档恢复（玩家生成后、场景内容就绪时）
+            if (PlayerSession.CurrentSave != null)
+                SaveSystem.Apply(PlayerSession.CurrentSave);
             // ← 新增：相机绑定本地玩家并立即对齐
             var cameraFollow = Object.FindFirstObjectByType<CameraFollowSystem>();
             if (cameraFollow != null)
@@ -110,8 +116,30 @@ namespace KeepAlive.Gameplay.States
             // 对称原则：本状态打开的 UI 由本状态关闭
             UIManager.Instance?.CloseUI("UI_BattleHUD", destroy: true);
             //兜底关闭背包
-            UIManager.Instance?.CloseUI("UI_BackpackPanel", destroy: true);   
+            UIManager.Instance?.CloseUI("UI_BackpackPanel", destroy: true);
             //EventBus.Unsubscribe<GameOverEvent>(OnGameOver);
+
+            // 正常退出时存档（死亡已把 SlotIndex 置 -1，此处会跳过）
+            if (PlayerSession.SlotIndex >= 0 && _playerInstance != null && !_playerDead)
+            {
+                var data = new SaveData { PlayTime = Time.time - _battleStartTime };
+                SaveSystem.CaptureInto(data);
+                await SaveManager.SaveAsync(PlayerSession.SlotIndex, data);
+
+                // 更新槽位元数据（列表显示）
+                SaveManager.SaveMetaData(PlayerSession.SlotIndex, new SaveSlotMetaData
+                {
+                    SlotIndex = PlayerSession.SlotIndex,
+                    HasData = true,
+                    CharacterName = PlayerSession.CharacterName,
+                    CharacterId = PlayerSession.CharacterId,
+                    SurvivalDays = Mathf.FloorToInt((Time.time - _battleStartTime) / 86400f) + 1,
+                    LastSaveTime = System.DateTime.Now.ToString("yyyy/MM/dd HH:mm"),
+                });
+
+                Logger.Info("BattleState", $"已存档到槽位 {PlayerSession.SlotIndex}");
+            }
+
             // 销毁玩家实例
             if (_playerInstance != null)
             {
@@ -139,7 +167,15 @@ namespace KeepAlive.Gameplay.States
             if (_playerDead) return;
             _playerDead = true;
             _playerDeadAt = Time.time;
-            Logger.Info("BattleState", $"玩家死亡，{DeathDelay} 秒后进入结算");
+
+            // 死亡删档：清掉当前槽位，防止退出时又自动存回
+            if (PlayerSession.SlotIndex >= 0)
+            {
+                SaveManager.DeleteSave(PlayerSession.SlotIndex);
+                PlayerSession.SlotIndex = -1;
+                PlayerSession.CurrentSave = null;
+                Logger.Info("BattleState", "玩家死亡，已删除存档");
+            }
         }
 
         private void OnLevelCompleted(LevelCompletedEvent evt)

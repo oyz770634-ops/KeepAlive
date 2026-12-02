@@ -70,6 +70,10 @@ namespace KeepAlive.Gameplay.States
             _targetSlotIndex = evt.SlotIndex;
             Logger.Info("SaveSlotState", $"选择了空槽位 {_targetSlotIndex}，前往选人（后续需要实现弹窗说明）");
 
+            // 新游戏：清空读档数据，否则 Loadout 会误判跳过开局发放
+            PlayerSession.CurrentSave = null;
+            PlayerSession.SlotIndex = evt.SlotIndex;
+
             // 切换到选人状态，传入单机模式和槽位
             _ = GameFlowManager.Instance.ChangeStateAsync(
                 new CharacterSelectState(GameMode.SinglePlayer, _targetSlotIndex)
@@ -79,22 +83,20 @@ namespace KeepAlive.Gameplay.States
         /// 点击有数据的存档时正式加载数据并进入游戏
         /// </summary>
         /// <param name="evt"></param>
-        private void OnRequestLoad(RequestLoadSaveEvent evt)
+        private async void OnRequestLoad(RequestLoadSaveEvent evt)
         {
-            Logger.Info("SaveSlotState", $"读取槽位 {evt.SlotIndex} 的存档");
-            // 因为现在没有 SaveData 大文件，我们只读 MetaData           
             var meta = SaveManager.LoadMetaData(evt.SlotIndex);
             if (meta == null || !meta.HasData) return;
-            
 
-            // 恢复全局玩家数据
             PlayerSession.CharacterName = meta.CharacterName;
             PlayerSession.CharacterId = meta.CharacterId;
-            // 注意：当前玩家血量、坐标等数据，因为没有 SaveData，所以暂时无法恢复。
-            // 等以后定义了 SinglePlayerSaveData，在进入战斗前用 SaveManager.LoadAsync<SinglePlayerSaveData> 来恢复完整数据。
-            
-            
-            // 进入战斗场景
+            PlayerSession.SlotIndex = evt.SlotIndex;
+
+            // 读完整存档（没有大档时为 null → 按新档进战斗）
+            PlayerSession.CurrentSave = await SaveManager.LoadAsync<SaveData>(evt.SlotIndex);
+
+            Logger.Info("SaveSlotState", $"读取槽位 {evt.SlotIndex}（{(PlayerSession.CurrentSave != null ? "有档" : "新档")}）");
+
             _ = GameFlowManager.Instance.ChangeStateAsync(new BattleState());
         }
     }

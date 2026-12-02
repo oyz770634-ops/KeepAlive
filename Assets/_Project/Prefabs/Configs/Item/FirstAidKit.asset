@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 417897c7399964341b86b6f2a81cc01f, type: 3}
   m_Name: FirstAidKit
   m_EditorClassIdentifier: Assembly-CSharp::KeepAlive.Gameplay.Battle.Data.Item.ConsumableConfigSO
-  ItemId: 0
+  ItemId: 5
   ItemName: FirstAidKit
   ItemSprite: {fileID: 21300000, guid: 2fb5b38a7e814164a84f69cb325cddc1, type: 3}
   Type: 0
@@ -20,5 +20,6 @@ MonoBehaviour:
   Width: 1
   Height: 1
   CanRotate: 1
+  Description: 
   Effect: 0
   RestoreAmount: 40

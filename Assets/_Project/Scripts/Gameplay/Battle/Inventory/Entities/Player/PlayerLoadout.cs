@@ -1,7 +1,9 @@
 using KeepAlive.Gameplay.Battle.Core;
 using KeepAlive.Gameplay.Battle.Crafting;
 using KeepAlive.Gameplay.Battle.Data.Item;
+using KeepAlive.Gameplay.Data;
 using UnityEngine;
+using Logger = KeepAlive.Core.Logger;
 
 namespace KeepAlive.Gameplay.Battle.Entities.Player
 {
@@ -42,8 +44,15 @@ namespace KeepAlive.Gameplay.Battle.Entities.Player
 
         private void Start()
         {
+            // PlayerLoadout.Start 开头
+            Logger.Info("Loadout", $"Start: CurrentSave={(PlayerSession.CurrentSave != null ? "有" : "null")}，跳过={PlayerSession.CurrentSave != null}");
+
             var inventory = GetComponent<PlayerInventory>();
             if (inventory == null) return;
+
+
+            // 读档时跳过开局发放（存档会由 PlayerInventory.Restore 恢复）
+            if (PlayerSession.CurrentSave != null) return;
 
             // 1. 先装备背包：让大容器生效，后续物品才能进背包而不是手部
             if (_startingBackpack != null)

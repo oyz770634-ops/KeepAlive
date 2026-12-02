@@ -1,8 +1,10 @@
-using System.Collections.Generic;
 using KeepAlive.Framework.Pool;
 using KeepAlive.Gameplay.Battle.Core;
 using KeepAlive.Gameplay.Battle.Data.Item;
 using KeepAlive.Gameplay.Battle.Entities.Player;
+using KeepAlive.Gameplay.Data;
+using KeepAlive.Gameplay.Save;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Events;
 
@@ -13,7 +15,7 @@ namespace KeepAlive.Gameplay.Battle.Entities
     /// 职责：交互入口 + 掉落生成 + 已搜状态/刷新计时 + 广播事件。
     /// 动画/音效通过 OnSearched/OnRefreshed 外部监听，本类不直接处理。
     /// </summary>
-    public class Searchable : MonoBehaviour, IInteractable
+    public class Searchable : MonoBehaviour, IInteractable, ISaveable
     {
         [Header("配置")]
         [SerializeField] private LootContainerConfigSO _config;   // 掉落表 + 刷新间隔
@@ -99,6 +101,46 @@ namespace KeepAlive.Gameplay.Battle.Entities
         {
             if (_renderer != null) _renderer.color = Color.white;
             OnRefreshed?.Invoke();
+        }
+
+        // ── ISaveable ──
+        public string SaveKey => "Searchable";
+
+        public void Capture(SaveData data)
+        {
+            data.Chests.Add(new ChestSaveData
+            {
+                ChestKey = BuildChestKey(),
+                Searched = _searched,
+            });
+        }
+
+        public void Restore(SaveData data)
+        {
+            if (data?.Chests == null) return;
+
+            string key = BuildChestKey();
+            foreach (var chest in data.Chests)
+            {
+                if (chest.ChestKey != key) continue;
+
+                _searched = chest.Searched;
+                if (_searched) ApplySearchedVisual();
+                break;
+            }
+        }
+
+        /// <summary>生成场景层级路径（唯一标识）。上游：Capture/Restore；下游：无</summary>
+        private string BuildChestKey()
+        {
+            var t = transform;
+            string path = t.name;
+            while (t.parent != null)
+            {
+                t = t.parent;
+                path = t.name + "/" + path;
+            }
+            return path;
         }
     }
 }

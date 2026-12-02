@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: caad63dc1c49ee74faab0177328007a6, type: 3}
   m_Name: Coat
   m_EditorClassIdentifier: Assembly-CSharp::KeepAlive.Gameplay.Battle.Data.Item.ClothesConfigSO
-  ItemId: 0
+  ItemId: 3
   ItemName: Coat
   ItemSprite: {fileID: 21300000, guid: 30190cde3df356e4a884a8defc799a0a, type: 3}
   Type: 3
@@ -20,6 +20,7 @@ MonoBehaviour:
   Width: 2
   Height: 2
   CanRotate: 1
+  Description: 
   Weight: 1
   ContainerWidth: 0
   ContainerHeight: 0

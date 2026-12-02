@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1be542ac4bbcd6a42bb9e4f5d5161423, type: 3}
   m_Name: Pistol
   m_EditorClassIdentifier: Assembly-CSharp::KeepAlive.Gameplay.Battle.Data.Item.RangedWeaponConfigSO
-  ItemId: 0
+  ItemId: 6
   ItemName: Pistol
   ItemSprite: {fileID: 21300000, guid: f7c1a6a622ae51146a8b10f060e542de, type: 3}
   Type: 1

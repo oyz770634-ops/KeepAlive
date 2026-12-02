@@ -18,30 +18,36 @@ namespace KeepAlive.Gameplay.Battle.UI
         [Header("制作按钮")]
         [SerializeField] private Button _craftButton;
 
+        [Header("设置按钮")]
+        [SerializeField] private Button _settingsButton;
+
         [Header("占位按钮（功能未实现，保持禁用）")]
         [SerializeField] private Button _mapButton;       
-        [SerializeField] private Button _settingsButton;
+        
 
         private PlayerBackpackPresenter _presenter;
         private CraftingPresenter _craftingPresenter;   // 新增
-
+        private SettingsPresenter _settingsPresenter;   // 新增
 
 
         private void Awake()
         {
             // 性能：只查一次，缓存引用
             _presenter = FindFirstObjectByType<PlayerBackpackPresenter>();
-            _craftingPresenter = FindFirstObjectByType<CraftingPresenter>();   
-
+            _craftingPresenter = FindFirstObjectByType<CraftingPresenter>();
+            _settingsPresenter = FindFirstObjectByType<SettingsPresenter>();
 
             if (_backpackButton != null)
                 _backpackButton.onClick.AddListener(OnBackpackClicked);
 
             if (_craftButton != null)
-                _craftButton.onClick.AddListener(OnCraftingClicked);  
+                _craftButton.onClick.AddListener(OnCraftingClicked);
+
+            if (_settingsButton != null)
+                _settingsButton.onClick.AddListener(OnSettingsClicked);
 
             DisablePlaceholder(_mapButton);
-            DisablePlaceholder(_settingsButton);
+          
         }
 
         private void OnBackpackClicked()
@@ -55,6 +61,11 @@ namespace KeepAlive.Gameplay.Battle.UI
             if (button != null) button.interactable = false;
         }
 
+        private void OnSettingsClicked()
+        {
+            if (_settingsPresenter == null) return;
+            _settingsPresenter.Toggle();
+        }
 
         private void OnCraftingClicked()
         {

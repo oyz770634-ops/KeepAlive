@@ -1,9 +1,12 @@
 ﻿using KeepAlive.Gameplay.Battle.Core;
 using KeepAlive.Gameplay.Battle.Crafting;
 using KeepAlive.Gameplay.Battle.Data.Item;
+using KeepAlive.Gameplay.Data;
+using KeepAlive.Gameplay.Save;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using Logger = KeepAlive.Core.Logger;
 
 namespace KeepAlive.Gameplay.Battle.Entities.Player
 {
@@ -11,7 +14,7 @@ namespace KeepAlive.Gameplay.Battle.Entities.Player
     /// 背包：格子容器 + 装备槽，存储的唯一真相。
     /// 分区：存储结构 → 事件 → 初始化 → 容器访问 → 查询 → 进出 → 消耗 → 装备栏
     /// </summary>
-    public class PlayerInventory : MonoBehaviour
+    public class PlayerInventory : MonoBehaviour,ISaveable
     {
         // ══════════════════════════════════════════════════
         // ① 存储结构（数据真相：一个手部容器 + 七个装备槽）
@@ -36,6 +39,9 @@ namespace KeepAlive.Gameplay.Battle.Entities.Player
 
         /// <summary>已解锁配方 ID 集合。上游：UnlockRecipe/初始化；下游：CraftingService.GetUnlockedRecipes</summary>
         private readonly HashSet<string> _unlockedRecipes = new HashSet<string>();
+
+        [Header("存档")]
+        [SerializeField] private ItemConfigDatabaseSO _itemDb;   // 还原物品用的配置库
 
         // ══════════════════════════════════════════════════
         // ② 对外事件（变化广播，表现层订阅）
@@ -428,6 +434,120 @@ namespace KeepAlive.Gameplay.Battle.Entities.Player
             foreach (var recipe in baseRecipes)
                 if (recipe != null && recipe.IsBaseRecipe)
                     UnlockRecipe(recipe.RecipeId);
+        }
+
+        // ══════════════════════════════════════════════════
+        // ⑩ 存档（ISaveable）
+        // ══════════════════════════════════════════════════
+
+        public string SaveKey => "PlayerInventory";
+
+        public void Capture(SaveData data)
+        {
+            // 装备槽
+            for (int i = 0; i < _slots.Length; i++)
+            {
+                var item = _slots[i]?.Item;
+                if (item == null) continue;
+                data.Items.Add(new ItemSaveData
+                {
+                    ConfigId = item.Config.ItemId,
+                    Amount = item.StackCount,
+                    ContainerKey = $"Slot_{i}",
+                });
+            }
+
+            // 容器内物品
+            foreach (var panel in GetContainerPanels())
+            {
+                foreach (var item in panel.Grid.GetAllItems())
+                {
+                    data.Items.Add(new ItemSaveData
+                    {
+                        ConfigId = item.Config.ItemId,
+                        Amount = item.StackCount,
+                        ContainerKey = panel.Name,          // Hands/Backpack/Clothes/Pants/Armor
+                        GridX = item.GridX,
+                        GridY = item.GridY,
+                        Rotated = item.Rotated,
+                    });
+                }
+            }
+
+            // 解锁配方
+            data.UnlockedRecipes.Clear();
+            data.UnlockedRecipes.AddRange(_unlockedRecipes);
+
+            Logger.Info("Save", $"Capture: 装备槽+容器物品共 {data.Items.Count} 条");
+        }
+
+        public void Restore(SaveData data)
+        {          
+
+            if (data == null || _itemDb == null) return;
+
+            ClearAll();
+
+            int equipped = 0, placed = 0, slotFail = 0, placeFail = 0;
+
+            // ① 先还原装备槽（含容器类装备，会创建对应 GridContainer）
+            foreach (var it in data.Items)
+            {
+                if (!it.ContainerKey.StartsWith("Slot_")) continue;
+                int slotIndex = int.Parse(it.ContainerKey.Substring(5));
+
+                var config = _itemDb.GetById(it.ConfigId);
+                if (config == null) continue;
+
+                var item = new ItemInstance(config, it.Amount);
+                if (EquipToSlot((EquipmentSlotType)slotIndex, item)) equipped++;
+                else slotFail++;
+            }
+
+            // ② 再还原容器内物品（按格子）
+            var panels = GetContainerPanels();
+            foreach (var it in data.Items)
+            {
+                if (it.ContainerKey.StartsWith("Slot_")) continue;
+
+                var config = _itemDb.GetById(it.ConfigId);
+                if (config == null) continue;
+
+                GridContainer grid = null;
+                foreach (var panel in panels)
+                    if (panel.Name == it.ContainerKey) { grid = panel.Grid; break; }
+                if (grid == null) continue;
+
+                var item = new ItemInstance(config, it.Amount);
+                if (grid.TryPlace(item, it.GridX, it.GridY, it.Rotated)) placed++;
+                else placeFail++;
+            }
+
+
+            Logger.Info("Save", $"Restore 完成: 装备成功 {equipped} (失败 {slotFail}), 放置成功 {placed} (失败 {placeFail})");
+
+
+            // ③ 恢复解锁配方
+            _unlockedRecipes.Clear();
+            foreach (var id in data.UnlockedRecipes)
+                if (!string.IsNullOrEmpty(id)) _unlockedRecipes.Add(id);
+
+            OnInventoryChanged?.Invoke();
+        }
+
+        /// <summary>清空所有容器与装备槽（读档还原前）。上游：Restore；下游：GridContainer.Remove / EquipmentSlot.Clear</summary>
+        private void ClearAll()
+        {
+            // 先清容器（此时装备容器仍存在），再清装备槽
+            foreach (var container in AllContainers())
+            {
+                var items = container.GetAllItems();
+                for (int i = items.Count - 1; i >= 0; i--)
+                    container.Remove(items[i]);
+            }
+
+            for (int i = 0; i < _slots.Length; i++)
+                _slots[i]?.Clear();
         }
     }
 }
