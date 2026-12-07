@@ -1,12 +1,14 @@
-using UnityEngine;
 using KeepAlive.Core;
 using KeepAlive.Framework.Pool;
-using KeepAlive.Gameplay.Battle.Data;
-using KeepAlive.Gameplay.Battle.Event;
-using KeepAlive.Gameplay.Battle.Core.AI;
-using KeepAlive.Gameplay.Battle.Entities.Player;
 using KeepAlive.Gameplay.Battle.Core;
+using KeepAlive.Gameplay.Battle.Core.AI;
+using KeepAlive.Gameplay.Battle.Data;
+using KeepAlive.Gameplay.Battle.Entities.Player;
+using KeepAlive.Gameplay.Battle.Event;
+using KeepAlive.Gameplay.Controllers;
+using KeepAlive.Gameplay.NetGame.Server;
 using System.Collections;
+using UnityEngine;
 using Logger = KeepAlive.Core.Logger; // 引用 Brain
 
 namespace KeepAlive.Gameplay.Battle.Entities
@@ -38,6 +40,33 @@ namespace KeepAlive.Gameplay.Battle.Entities
 
         public bool IsDead => _runtimeData != null && _runtimeData.IsDead;
 
+
+
+        // 网络同步用
+        public int NetworkId => GetInstanceID();
+        public Vector2 NetworkPosition => transform.position;
+        public float NetworkHealth => _runtimeData != null ? _runtimeData.CurrentHealth : 0f;
+        public float NetworkSpeed => _rb != null ? _rb.linearVelocity.magnitude : 0f;
+        public Vector2 NetworkDirection
+        {
+            get
+            {
+                Vector3 v = _rb != null ? (Vector3)_rb.linearVelocity : Vector3.zero;
+                if (v.sqrMagnitude > 0.0001f) return ((Vector2)v).normalized;
+
+                // 静止：用最后朝向
+                return _lastDirection switch
+                {
+                    1 => Vector2.up,
+                    2 => Vector2.left,
+                    3 => Vector2.right,
+                    _ => Vector2.down,
+                };
+            }
+        }
+
+        /// <summary>攻击计数（每次攻击 +1，供网络同步）。</summary>
+        public int AttackCount { get; private set; }
 
         private void Awake()
         {
@@ -111,9 +140,12 @@ namespace KeepAlive.Gameplay.Battle.Entities
             bool horizontal = Mathf.Abs(dir.x) >= Mathf.Abs(dir.y);
             _animator.SetFloat("MoveX", horizontal ? Mathf.Sign(dir.x) : 0f);
             _animator.SetFloat("MoveY", horizontal ? 0f : Mathf.Sign(dir.y));
+
+            // 记录最后朝向（0=Down 1=Up 2=Left 3=Right），供网络快照用
+            _lastDirection = horizontal
+                ? (dir.x < 0 ? 2 : 3)   // Left / Right
+                : (dir.y < 0 ? 0 : 1);  // Down / Up
         }
-
-
         public void TryAttack(Transform target)
         {
             if (target == null) return;
@@ -121,13 +153,21 @@ namespace KeepAlive.Gameplay.Battle.Entities
             if (Time.time < _nextAttackTime) return;
 
             _nextAttackTime = Time.time + _config.AttackCooldown;
+            AttackCount++;
 
-            if (_animator != null) _animator.SetTrigger("Attack");   
+            if (_animator != null) _animator.SetTrigger("Attack");
 
+            // 联机：目标是玩家假体 → 走服务器伤害
+            if (target.TryGetComponent<ServerPlayerBody>(out var body))
+            {
+                NetworkController.Instance?.HandleEnemyAttack(body.PlayerId, _config.AttackDamage, _config.BleedChance);
+                return;
+            }
+
+            // 单机：PlayerStatus 扣血
             if (target.TryGetComponent<PlayerStatus>(out var playerStatus))
             {
                 playerStatus.TakeDamage(_config.AttackDamage, transform.position);
-                // 概率造成出血
                 if (_config.BleedChance > 0f && Random.value < _config.BleedChance)
                     playerStatus.Data?.StartBleeding();
             }
@@ -152,7 +192,6 @@ namespace KeepAlive.Gameplay.Battle.Entities
             if (_flashCoroutine != null) StopCoroutine(_flashCoroutine);
             _flashCoroutine = StartCoroutine(FlashRoutine());
         }
-
         private IEnumerator FlashRoutine()
         {
             _sr.color = _hitFlashColor;
@@ -185,21 +224,19 @@ namespace KeepAlive.Gameplay.Battle.Entities
         /// </summary>
         private void SpawnLoot()
         {
-            if (_config.LootTable == null)
-            {
-                Logger.Warning("Loot", $"{_config.EnemyName} 未配置 LootTable，跳过掉落");
-                return;
-            }
-            if (_config.LootItemPrefab == null)
-            {
-                Logger.Warning("Loot", $"{_config.EnemyName} 未配置 LootItemPrefab，跳过掉落");
-                return;
-            }
+            if (_config.LootTable == null) return;
 
             var drops = _config.LootTable.GenerateLoot();
-            if (drops.Count == 0)
+            if (drops.Count == 0) return;
+
+            // 联机：服务器统一生成 + 广播
+            if (NetworkController.Instance != null && NetworkController.Instance.IsMultiplayer)
             {
-                Logger.Info("Loot", $"{_config.EnemyName} 本次未掉落（概率未命中）");
+                foreach (var drop in drops)
+                {
+                    Vector3 offset = new Vector3(Random.Range(-0.5f, 0.5f), Random.Range(-0.5f, 0.5f), 0f);
+                    NetworkController.Instance.SpawnLootServer(drop.config, drop.amount, transform.position + offset);
+                }
                 return;
             }
 

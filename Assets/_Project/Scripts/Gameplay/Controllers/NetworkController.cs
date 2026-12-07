@@ -1,7 +1,16 @@
 using KeepAlive.Core;
+using KeepAlive.Framework.Pool;
+using KeepAlive.Framework.UI;
+using KeepAlive.Gameplay.Battle;
+using KeepAlive.Gameplay.Battle.Data.Item;
+using KeepAlive.Gameplay.Battle.Entities;
+using KeepAlive.Gameplay.Battle.Entities.Player;
+using KeepAlive.Gameplay.Battle.Event;
 using KeepAlive.Gameplay.Data;
 using KeepAlive.Gameplay.Events.Net;
 using KeepAlive.Gameplay.Events.UI;
+using KeepAlive.Gameplay.NetGame.Client;
+using KeepAlive.Gameplay.NetGame.Server;
 using KeepAlive.Gameplay.Utils;
 using Network.Protocol;
 using Network.Server;
@@ -25,19 +34,31 @@ namespace KeepAlive.Gameplay.Controllers
         private ServerNetworkService _serverNetwork;
         private NetworkService _clientNetwork;
         private ConnectionManager _connectionManager;
-
+      
         private string characterName;
         private int characterId;
 
         private const int GamePort = 8800;
         private bool _isHost = false;
-
+        private GameServerLoop _gameLoop;
+        private GameServer _gameServer;      // ← 新增
+        private GameClient _gameClient;      // ← 新增
         // ── 服务端房间数据 (只用 PlayerId 做 Key) ──
         private readonly Dictionary<int, PlayerInfo> _playersByPlayerId = new();
+        /// <summary>快照里"自己"的服务器权威位置（供 LocalPlayerSync 纠正）。</summary>
+        public static event Action<Vector2> OnSelfSnapshot;
 
+        private bool _quittingToMenu;   // 防重入
         // 缓存字段
         public List<PlayerUIData> LatestRoomData { get; private set; } = new List<PlayerUIData>();
         private int _hostPlayerId = 0;
+        public bool IsMultiplayer => _clientNetwork != null;
+        /// <summary>是否为主机。上游：EnemySpawnSystem/UI；下游：_isHost</summary>
+        public bool IsHost => _isHost;
+
+        [Header("远端敌人")]
+        [SerializeField] private GameObject _remoteEnemyPrefab;   // 敌人外观 prefab
+        private Transform _enemyRoot;   // 敌人父物体（可选）
 
         // ── 客户端状态标记 ──
         /// <summary>
@@ -45,10 +66,23 @@ namespace KeepAlive.Gameplay.Controllers
         /// </summary>
         private bool _roomEntered = false;
 
+        private bool _isSpectating;
+
+
+        [Header("远程玩家表现")]
+        [SerializeField] private GameObject _remotePlayerPrefab;
+
+        [Header("物品同步")]
+        [SerializeField] private LootItem _lootPrefab;          // 掉落物 prefab（客户端表现用）
+        [SerializeField] private ItemConfigDatabaseSO _itemDatabase;   // ItemId → 配置
+
+        private readonly Dictionary<int, LootItem> _localLoot = new();   // lootId → 本地表现
+
         private void Awake()
         {
             if (Instance != null && Instance != this) { Destroy(gameObject); return; }
             Instance = this;
+            _enemyRoot = new GameObject("RemoteEnemies").transform;
             DontDestroyOnLoad(gameObject);
         }
 
@@ -86,14 +120,24 @@ namespace KeepAlive.Gameplay.Controllers
 
             // 2. 创建服务端协议层
             _serverNetwork = new ServerNetworkService(_serverManager);
-            RegisterServerHandlers();
+            _gameServer = new GameServer(_serverNetwork);                    // 门面
 
+            // 2.5 启动服务器游戏循环（游戏同步）
+            _gameLoop = GetComponent<GameServerLoop>();
+            if (_gameLoop == null)
+                Debug.LogError("[NetworkController] 缺少 GameServerLoop 组件！");
+            else
+                _gameLoop.Init(_gameServer, _serverManager);
+            
+            RegisterServerHandlers();
             // 3. 启动本地客户端去连接 Server
             var channelConfig = new ChannelConfig { Host = "127.0.0.1", Port = GamePort };
             var kcpConfig = new KcpConfig();
             var factory = new Func<IClientChannel>(() => new KcpClient(kcpConfig));
              _connectionManager = new ConnectionManager(channelConfig, factory);
             _clientNetwork = new NetworkService(_connectionManager);
+            _gameClient = new GameClient(_clientNetwork);   // ← 加：Host 也是客户端
+            RegisterGameClientHandlers();                   // ← 加：订阅门面事件
             RegisterClientHandlers();
             Logger.Info("NetworkController_Host", "Host客户端开始Connect");
             _clientNetwork.Connect("127.0.0.1", GamePort);
@@ -126,6 +170,8 @@ namespace KeepAlive.Gameplay.Controllers
             var factory = new Func<IClientChannel>(() => new KcpClient(kcpConfig));
             _connectionManager = new ConnectionManager(channelConfig, factory);
             _clientNetwork = new NetworkService(_connectionManager);
+            _gameClient = new GameClient(_clientNetwork);   // 门面
+            RegisterGameClientHandlers();                   // 订阅门面事件
             RegisterClientHandlers();
             //事实上这里走的是重新连接的逻辑，要看报的错是否属于无法走重连的情况
             _clientNetwork.Connect(host, port);
@@ -140,7 +186,9 @@ namespace KeepAlive.Gameplay.Controllers
             _serverNetwork.RegisterHandler<C2S_LeaveRoomMsg>((int)MsgId.C2S_LeaveRoom, OnServerReceiveLeaveRoom);
             _serverNetwork.RegisterHandler<C2S_StartGameMsg>((int)MsgId.C2S_StartGame, OnServerReceiveStartGame);
             _serverManager.OnSessionDisconnected += OnServerSessionDisconnected;
+           
         }
+
         /// <summary>
         /// 客户端进行相关状态监听，这里监听了首次连接成功的事件
         /// 在Connct成功后会发送请求加入的消息给服务端
@@ -156,6 +204,152 @@ namespace KeepAlive.Gameplay.Controllers
             _clientNetwork.OnConnected += OnClientConnected;
             _clientNetwork.OnConnectFailed += OnClientConnectFailed;
             _clientNetwork.OnDisconnected += OnClientDisconnected;
+           
+        }
+        /// <summary>订阅客户端游戏门面事件（不碰 MsgId/消息类）。上游：StartClient；下游：NetworkPlayerView</summary>
+        private void RegisterGameClientHandlers()
+        {
+            _gameClient.OnPlayerSpawned += (playerId, pos) =>
+            {
+                //Logger.Error("Net", $"收到 Spawn: playerId={playerId}, 自己={PlayerSession.PlayerId}, 跳过={playerId == PlayerSession.PlayerId}");
+                if (playerId == PlayerSession.PlayerId) return;   // 跳过自己
+                NetworkPlayerView.Spawn(playerId, pos, _remotePlayerPrefab);
+            };
+
+            _gameClient.OnPlayerDespawned += playerId =>
+                NetworkPlayerView.Despawn(playerId);
+          
+            _gameClient.OnSnapshot += snapshots =>
+            {
+                NetworkPlayerView.ApplySnapshot(snapshots);
+
+                foreach (var s in snapshots)
+                {
+                    if (s.PlayerId == PlayerSession.PlayerId)
+                    {
+                        OnSelfSnapshot?.Invoke(s.Position);
+
+                        // 同步服务器血量到本地显示（不触发死亡）
+                        var status = FindFirstObjectByType<PlayerStatus>();
+                        if (status != null)
+                        {
+                            status.SyncHealth(s.Health);
+                            status.SyncState(s.State);
+                            status.SyncSurvival(s.Hunger, s.Thirst, s.Temperature, s.IsBleeding);
+                        }
+                        break;
+                    }
+                }
+            };
+
+            _gameClient.OnDamage += (attackerId, targetId, damage, pos) =>
+            {
+                // 联机：血量由服务器权威，不本地扣血（本地扣血会触发单机死亡退出）
+                // 这里只做命中反馈（飘字/受击表现，后续加）
+                // 血量由快照 SyncHealth 同步，这里只做命中反馈（可选）
+                //Logger.Error("Net", "主机玩家受到伤害");
+            };
+
+            // OnDeath 改成：真死才触发退出（倒地不触发）
+            _gameClient.OnDeath += (playerId) =>
+            {
+                if (playerId == PlayerSession.PlayerId)
+                {
+                    if (IsMultiplayer)
+                        ShowDeathChoice();          // ← 联机：弹选择
+                    else
+                    {
+                        var status = FindFirstObjectByType<PlayerStatus>();
+                        if (status != null)
+                            status.TakeDamage(9999f, Vector2.zero);   // 单机：直接退出
+                    }
+                }
+                else
+                {
+                    NetworkPlayerView.Despawn(playerId);   // 远端真死 → 移除表现
+                }
+            };
+
+            _gameClient.OnDowned += (playerId) =>
+            {
+                if (playerId == PlayerSession.PlayerId)
+                    LocalPlayerSync.Instance?.EnterDowned();
+            };
+
+            _gameClient.OnRevived += (playerId, rescuerId) =>
+            {
+                if (playerId == PlayerSession.PlayerId)
+                    LocalPlayerSync.Instance?.ExitDowned();
+            };
+
+            _gameClient.OnAttackAnim += (playerId, aim, isMelee) =>
+            {
+                if (playerId == PlayerSession.PlayerId) return;   // 自己已本地播
+                NetworkPlayerView.PlayAttack(playerId, aim, isMelee);
+            };
+
+            _gameClient.OnEnemySnapshot += enemies =>
+            {
+                if (IsHost) return;   // ← 主机：本地已有敌人实体，不重复生成
+
+                NetworkEnemyView.ApplySnapshot(enemies, _remoteEnemyPrefab, _enemyRoot);
+            };
+
+            _gameClient.OnLootSpawn += (lootId, itemId, amount, pos) =>
+            {
+                if (_localLoot.ContainsKey(lootId)) return;   // 已有 → 跳过
+
+                var config = _itemDatabase != null ? _itemDatabase.GetById(itemId) : null;
+                if (config == null)
+                {
+                    Logger.Warning("Net", $"LootSpawn: 找不到物品配置 {itemId}");
+                    return;
+                }
+
+                var loot = PoolManager.Instance != null
+                    ? PoolManager.Instance.Spawn(_lootPrefab, 5)
+                    : Instantiate(_lootPrefab);
+
+                if (loot == null) return;
+
+                loot.transform.position = pos;
+                loot.Setup(config, _lootPrefab, amount);
+                loot.SetNetworkId(lootId);   // ← 设置网络 ID（拾取时发给服务器）
+
+                _localLoot[lootId] = loot;
+            };
+
+            _gameClient.OnChestSearched += chestId =>
+            {
+                var searchables = FindObjectsByType<Searchable>(FindObjectsSortMode.None);
+                foreach (var s in searchables)
+                {
+                    if (s.BuildChestKey() == chestId)
+                    {
+                        s.SetSearched(true);
+                        break;
+                    }
+                }
+            };
+
+            _gameClient.OnLootDespawn += lootId =>
+            {
+                if (!_localLoot.TryGetValue(lootId, out var loot)) return;
+
+                _localLoot.Remove(lootId);
+                if (loot == null) return;
+
+                if (PoolManager.Instance != null)
+                    PoolManager.Instance.Despawn(_lootPrefab, loot);
+                else
+                    Destroy(loot.gameObject);
+            };
+
+            _gameClient.OnGameOver += () =>
+            {
+                _isSpectating = false;
+                EventBus.Publish(new PlayerDiedEvent());   // → ResultState → 主菜单
+            };
         }
 
         public void StopNetwork()
@@ -171,7 +365,9 @@ namespace KeepAlive.Gameplay.Controllers
 
             _clientNetwork?.Close();
             _clientNetwork = null;
-
+            _gameServer = null;
+            _gameClient = null;
+            _gameLoop = null;
             if (_serverManager != null)
             {
                 _serverManager.StopServer();
@@ -328,7 +524,8 @@ namespace KeepAlive.Gameplay.Controllers
             //普通玩家掉线：如果不是房主，就重新调用 BroadcastRoomState()，把最新的玩家列表（少了掉线者）同步给剩下的玩家。
             BroadcastRoomState();
         }
-
+        // 服务器：收到后回发所有玩家
+      
         // ================== 客户端逻辑 ==================
         /// <summary>
         /// 连接成功后向服务端发送连接加入房间的请求，服务端处理后通过回复的数据来加入房间
@@ -441,6 +638,17 @@ namespace KeepAlive.Gameplay.Controllers
             });
         }
 
+
+
+        /// <summary>本地玩家发送输入。上游：LocalPlayerNet；下游：_clientNetwork.Send</summary>
+        public void SendPlayerInput(Vector2 move, float speedMultiplier)
+        {
+            _gameClient?.SendInput(move, speedMultiplier);
+        }
+        // 客户端：进场景后请求
+        public void SendSceneReady() => _gameClient?.NotifySceneReady();
+
+        public void SendUseItem(int configId) => _gameClient?.SendUseItem(configId);
         // ================== 共用逻辑 ==================
         /// <summary>
         /// 客户端或者房主主动退房
@@ -488,6 +696,93 @@ namespace KeepAlive.Gameplay.Controllers
         private void Update()
         {
             _clientNetwork?.Update();
+            if (!_isSpectating) return;
+
+            // 队友全灭 → 退出
+            var teammates = FindObjectsByType<NetworkPlayerView>(FindObjectsSortMode.None);
+            if (teammates.Length == 0)
+                QuitToMenu();
         }
+        public void SendAttack(Vector2 aim, bool isMelee) => _gameClient?.SendAttack(aim, isMelee);
+        public void SendRevive(int targetId) => _gameClient?.SendRevive(targetId);
+        public void SendGiveUp() => _gameClient?.SendGiveUp();
+
+        /// <summary>请求搜索箱子（联机）。上游：Searchable.Interact；下游：GameClient</summary>
+        public void SendSearchChest(string chestId) => _gameClient?.SendSearchChest(chestId);
+
+        /// <summary>请求拾取（联机）。上游：LootItem.PickUp；下游：GameClient</summary>
+        public void SendPickup(int lootId) => _gameClient?.SendPickup(lootId);
+
+        // <summary>显示死亡选择（旁观/退出）。上游：OnDeath（联机）。</summary>
+        private void ShowDeathChoice()
+        {
+            // 打开一个简单的选择面板（需要 prefab：UI_DeathChoicePanel）
+            var ui = UIManager.Instance.OpenUIAsync<DeathChoiceUI>("UI_DeathChoicePanel", UILayer.Popup);
+            // 面板按钮回调绑定：旁观 → EnterSpectator；退出 → QuitToMenu
+        }
+
+        /// <summary>进入旁观：隐藏自己 + 关闭 HUD/背包 + 相机跟随队友。上游：OnDeath（联机）。</summary>
+        public void EnterSpectator()
+        {
+            // ① 隐藏本地玩家
+            var player = FindFirstObjectByType<PlayerStatus>();
+            if (player != null) player.gameObject.SetActive(false);
+
+            // ② 关闭 HUD / 背包 / 制作 / 设置（旁观不该有这些）
+            UIManager.Instance?.CloseUI("UI_BattleHUD", destroy: true);
+            UIManager.Instance?.CloseUI("UI_BackpackPanel", destroy: true);
+            UIManager.Instance?.CloseUI("UI_CraftingPanel", destroy: true);
+            UIManager.Instance?.CloseUI("UI_SettingsPanel", destroy: true);
+
+            // ③ 相机跟随存活队友
+            var cameraFollow = FindFirstObjectByType<CameraFollowSystem>();
+            var teammates = FindObjectsByType<NetworkPlayerView>(FindObjectsSortMode.None);
+
+            if (cameraFollow != null && teammates.Length > 0)
+            {
+                cameraFollow.SetTarget(teammates[0].transform);
+                cameraFollow.SnapToTarget();
+            }
+
+            _isSpectating = true;
+        }
+
+        /// <summary>退出到主菜单（死亡选择）。</summary>
+        /// <summary>退出到主菜单（死亡选择/旁观结束）。上游：DeathChoiceUI/Update；下游：PlayerDiedEvent</summary>
+        public void QuitToMenu()
+        {
+            if (_quittingToMenu) return;
+            _quittingToMenu = true;
+
+            _isSpectating = false;
+
+            // 恢复本地玩家（旁观时 SetActive(false) 隐藏了）
+            var player = FindFirstObjectByType<PlayerStatus>();
+            if (player != null && !player.gameObject.activeSelf)
+                player.gameObject.SetActive(true);
+
+            // 恢复相机（旁观时跟队友了）
+            var cameraFollow = FindFirstObjectByType<CameraFollowSystem>();
+            if (player != null && cameraFollow != null)
+            {
+                cameraFollow.SetTarget(player.transform);
+                cameraFollow.SnapToTarget();
+            }
+
+            // 只走一条退出路径（避免和 RoomClosed 冲突）
+            // 客户端断线由 OnClientDisconnected → RoomClosedEvent → BattleState.OnRoomClosed 处理
+            EventBus.Publish(new PlayerDiedEvent());
+        }
+
+        public void SpawnLootServer(BaseItemConfigSO config, int amount, Vector3 pos)
+        {
+            _gameLoop?.SpawnLootServer(config, amount, pos);
+        }
+        /// <summary>敌人攻击玩家（服务器）。上游：EnemyEntity.TryAttack；下游：GameServerLoop</summary>
+        public void HandleEnemyAttack(int playerId, float damage, float bleedChance)
+        {
+            _gameLoop?.HandleEnemyAttack(playerId, damage, bleedChance);
+        }
+
     }
 }

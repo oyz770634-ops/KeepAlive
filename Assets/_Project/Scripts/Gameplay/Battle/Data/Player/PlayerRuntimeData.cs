@@ -37,7 +37,10 @@ namespace KeepAlive.Gameplay.Battle.Data
         /// <summary>是否处于出血状态。修改：StartBleeding/StopBleeding；读取：SurvivalSystem/HUD</summary>
         public bool IsBleeding { get; private set; }
 
-        public bool IsDead => CurrentHealth <= 0f;
+        public bool IsDead => CurrentState == PlayerState.Dead;
+
+        /// <summary>是否倒地。</summary>
+        public bool IsDowned => CurrentState == PlayerState.Downed;
 
         // ── 空间与装备状态 ──
         public Vector2 Position { get; set; } // 存档同步用
@@ -102,33 +105,24 @@ namespace KeepAlive.Gameplay.Battle.Data
         /// <param name="newState"></param>
         public void SetState(PlayerState newState)
         {
-            if (CurrentState == newState || IsDead) return;
-            // 死亡后只允许设置 Dead（防止死后被误改成 Move/Sprint）
-            if (IsDead && newState != PlayerState.Dead) return;
+            if (IsDead) return;
+            if (CurrentState == PlayerState.Downed && newState != PlayerState.Dead) return;   // ← 新增：倒地时只允许 Dead
+            if (CurrentState == newState) return;
+
             CurrentState = newState;
-            OnStateChanged?.Invoke(newState);
+            OnStateChanged?.Invoke(CurrentState);
         }
 
-        /// <summary>
-        /// 造成伤害，减少生命值
-        /// 这里是存储数据的最终地点，修改血量最后都会到这里实现
-        /// 同时这里也是死亡的触发处，后续结算逻辑都是由这里触发的
-        /// 主要是通过触发OnDied委托的方式将死亡的消息发布出去
-        /// 第一个触发路径是PlayerStatu
-        /// </summary>
-        /// <param name="amount"></param>
+        /// <summary>造成伤害。上游：单机 IDamageable / 联机服务器 ApplyDamage；下游：OnHealthChanged/OnDied</summary>
         public void TakeDamage(float amount)
         {
-            if (IsDead || amount <= 0) return;
+            if (IsDead || IsDowned || amount <= 0) return;   // 死亡/倒地不再扣血
 
             CurrentHealth = Mathf.Max(0, CurrentHealth - amount);
             OnHealthChanged?.Invoke(CurrentHealth, MaxHealth);
 
             if (CurrentHealth <= 0)
-            {
-                SetState(PlayerState.Dead);
-                OnDied?.Invoke();
-            }
+                OnDied?.Invoke();   // 不设 State（单机 HandleDied 设 Dead / 联机 HandleDeathState 设 Downed）
         }
         /// <summary>
         /// 治疗，增加生命值
@@ -224,6 +218,44 @@ namespace KeepAlive.Gameplay.Battle.Data
             if (!IsBleeding) return;
             IsBleeding = false;
             OnBleedingChanged?.Invoke(false);
+        }
+
+
+        //--------------------  联机相关  ---------------------//
+
+
+        /// <summary>同步血量（只更新值 + 发事件，不触发死亡判定）。上游：PlayerStatus.SyncHealth。</summary>
+        public void SetHealthForSync(float health)
+        {
+            CurrentHealth = Mathf.Clamp(health, 0f, MaxHealth);
+            OnHealthChanged?.Invoke(CurrentHealth, MaxHealth);
+        }
+
+        /// <summary>同步状态（不触发死亡判定）。上游：客户端镜像同步。</summary>
+        public void SetStateForSync(PlayerState state)
+        {
+            CurrentState = state;
+            OnStateChanged?.Invoke(CurrentState);
+        }
+
+        /// <summary>同步位置（只更新值，不移动 transform）。上游：客户端镜像同步。</summary>
+        public void SetPositionForSync(Vector2 pos)
+        {
+            Position = pos;
+        }
+
+        /// <summary>同步生存属性（只改值 + 发事件，不触发死亡）。上游：PlayerStatus.SyncSurvival。</summary>
+        public void SetSurvivalForSync(float hunger, float thirst, float temperature, bool bleeding)
+        {
+            CurrentHunger = Mathf.Clamp(hunger, 0f, MaxHunger);
+            CurrentThirst = Mathf.Clamp(thirst, 0f, MaxThirst);
+            Temperature = Mathf.Clamp(temperature, 0f, MaxTemperature);
+            IsBleeding = bleeding;
+
+            OnHungerChanged?.Invoke(CurrentHunger, MaxHunger);
+            OnThirstChanged?.Invoke(CurrentThirst, MaxThirst);
+            OnTemperatureChanged?.Invoke(Temperature);
+            OnBleedingChanged?.Invoke(IsBleeding);
         }
     }
 }

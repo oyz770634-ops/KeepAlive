@@ -47,6 +47,8 @@ namespace KeepAlive.Gameplay.Battle.Entities.Player
 
         private void Update()
         {
+            // 死亡/倒地都不处理攻击
+            if (_runtimeData == null || _runtimeData.IsDead || _runtimeData.IsDowned) return;
             // 读权威值，不再读 _isDead
             if (_runtimeData == null || _runtimeData.IsDead) return;
             if (_currentWeapon == null || _inputProvider == null) return;

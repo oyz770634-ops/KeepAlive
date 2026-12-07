@@ -6,6 +6,8 @@ using KeepAlive.Gameplay.Battle.Event;
 using KeepAlive.Gameplay.Battle.UI;
 using KeepAlive.Gameplay.Controllers;
 using KeepAlive.Gameplay.Data;
+using KeepAlive.Gameplay.Events.UI;
+using KeepAlive.Gameplay.NetGame.Client;
 using KeepAlive.Gameplay.Save;
 using ResourcesWork;
 using System.Threading;
@@ -50,6 +52,8 @@ namespace KeepAlive.Gameplay.States
             // 不需要打开任何 Loading UI！
             // 此时 SceneLoader 会发出 EventBus 事件，常驻的 TransitionCanvas 会自动收到并变黑
 
+            EventBus.Subscribe<RoomClosedEvent>(OnRoomClosed);
+
             // 调用场景加载器 (自动清理旧模块和资源)
             bool success = await SceneLoader.Instance.LoadSceneAsync("BattleScene");
             if (!success)
@@ -92,6 +96,12 @@ namespace KeepAlive.Gameplay.States
             Logger.Info("BattleState", $"玩家已生成于坐标: {spawnPos}");
 
             await UIManager.Instance.OpenUIAsync<BattleHUD>("UI_BattleHUD", UILayer.HUD);
+            // 联机：通知服务器"我进场景了"，让服务器发现有玩家
+            if (NetworkController.Instance != null && NetworkController.Instance.IsMultiplayer)
+            {
+                NetworkPlayerView.ClearAll();      // 清上一场景残留
+                NetworkController.Instance.SendSceneReady();
+            }
         }
 
         public void OnUpdate()
@@ -111,6 +121,8 @@ namespace KeepAlive.Gameplay.States
            
             EventBus.Unsubscribe<PlayerDiedEvent>(OnPlayerDied);
             EventBus.Unsubscribe<LevelCompletedEvent>(OnLevelCompleted);
+            EventBus.Unsubscribe<RoomClosedEvent>(OnRoomClosed);
+
             _playerDead = false;
 
             // 对称原则：本状态打开的 UI 由本状态关闭
@@ -153,6 +165,10 @@ namespace KeepAlive.Gameplay.States
                 _playerPrefabHandle.Dispose();
                 _playerPrefabHandle = null;
             }
+
+            if (NetworkController.Instance != null && NetworkController.Instance.IsMultiplayer)
+                NetworkController.Instance.StopNetwork();
+
             // 这里可以清理战斗内的 UI、对象池等
             await Task.CompletedTask;
         }
@@ -184,6 +200,13 @@ namespace KeepAlive.Gameplay.States
 
             float survivalTime = Time.time - _battleStartTime;
             _ = GameFlowManager.Instance.ChangeStateAsync(new ResultState(survivalTime));
+        }
+
+        /// <summary>房间关闭（主机退出/断线）→ 回主菜单。上游：NetworkController；下游：GameFlowManager</summary>
+        private void OnRoomClosed(RoomClosedEvent evt)
+        {
+            Logger.Warning("BattleState", $"房间关闭: {evt.Reason}");
+            _ = GameFlowManager.Instance.ChangeStateAsync(new MainMenuState());
         }
 
     }

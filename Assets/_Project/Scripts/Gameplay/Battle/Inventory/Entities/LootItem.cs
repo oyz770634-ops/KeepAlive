@@ -1,10 +1,11 @@
-using UnityEngine;
 using KeepAlive.Core;
 using KeepAlive.Framework.Pool;
 using KeepAlive.Gameplay.Battle.Core;
 using KeepAlive.Gameplay.Battle.Data.Item;
 using KeepAlive.Gameplay.Battle.Entities.Player;
 using KeepAlive.Gameplay.Battle.Event;
+using KeepAlive.Gameplay.Controllers;
+using UnityEngine;
 using Logger = KeepAlive.Core.Logger;
 
 namespace KeepAlive.Gameplay.Battle.Entities
@@ -18,7 +19,8 @@ namespace KeepAlive.Gameplay.Battle.Entities
         private SpriteRenderer _spriteRenderer;
         private LootItem _myPrefabCache;
         private int _amount = 1;
-
+        /// <summary>网络唯一 ID（服务器分配）。</summary>
+        public int NetworkLootId { get; private set; }
         private void Awake()
         {
             _spriteRenderer = GetComponent<SpriteRenderer>();
@@ -51,6 +53,7 @@ namespace KeepAlive.Gameplay.Battle.Entities
         public Sprite ItemIcon => _config != null ? _config.ItemSprite : null;
         public int Amount => _amount;
         public BaseItemConfigSO Config => _config;
+        public void SetNetworkId(int id) => NetworkLootId = id;
 
         /// <summary>拾取提示文案</summary>
         public string GetPrompt()
@@ -81,6 +84,13 @@ namespace KeepAlive.Gameplay.Battle.Entities
                 var weaponItem = inventory.GetItemByConfig(_config);
                 if (weaponItem != null)
                     inventory.EquipToSlot(EquipmentSlotType.PrimaryWeapon, weaponItem);
+            }
+
+            // 联机：通知服务器移除
+            if (NetworkLootId > 0 && NetworkController.Instance != null
+                && NetworkController.Instance.IsMultiplayer)
+            {
+                NetworkController.Instance.SendPickup(NetworkLootId);
             }
 
             if (_amount <= 0) DespawnSelf();

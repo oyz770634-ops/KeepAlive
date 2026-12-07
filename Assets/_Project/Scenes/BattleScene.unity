@@ -1744,7 +1744,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 726593234}
-  m_Layer: 0
+  m_Layer: 10
   m_Name: Trees
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1950,7 +1950,7 @@ GameObject:
   - component: {fileID: 908030175}
   - component: {fileID: 908030174}
   - component: {fileID: 908030173}
-  m_Layer: 0
+  m_Layer: 10
   m_Name: Tilemap_Walls
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -29574,7 +29574,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1332080733}
-  m_Layer: 0
+  m_Layer: 10
   m_Name: Houses
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -29678,8 +29678,58 @@ Transform:
   - {fileID: 825623002}
   - {fileID: 1933733526}
   - {fileID: 813352933}
+  - {fileID: 1424622031}
   m_Father: {fileID: 2004197119}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1424622030
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1424622031}
+  - component: {fileID: 1424622032}
+  m_Layer: 0
+  m_Name: MapSystem
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1424622031
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1424622030}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1387674233}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1424622032
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1424622030}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2e62e4911313ce9459c751b178174da8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::KeepAlive.Gameplay.Battle.Map.MapManager
+  _obstacleMask:
+    serializedVersion: 2
+    m_Bits: 1024
+  _worldMin: {x: -50, y: -50}
+  _worldMax: {x: 50, y: 50}
 --- !u!1 &1491097632
 GameObject:
   m_ObjectHideFlags: 0
@@ -29689,7 +29739,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1491097633}
-  m_Layer: 0
+  m_Layer: 10
   m_Name: Cars
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -29809,7 +29859,7 @@ GameObject:
   - component: {fileID: 1720637467}
   - component: {fileID: 1720637468}
   - component: {fileID: 1720637469}
-  m_Layer: 0
+  m_Layer: 10
   m_Name: ZIL car_1
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -30336,6 +30386,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: trees_3
       objectReference: {fileID: 0}
+    - target: {fileID: 7572053295643643932, guid: 138ab4abdd94a0948a60669c91114152, type: 3}
+      propertyPath: m_Layer
+      value: 10
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -30352,6 +30406,10 @@ PrefabInstance:
     - target: {fileID: 6646822493611258899, guid: 275399506ee74694689583f23d96491d, type: 3}
       propertyPath: m_Name
       value: trees_8
+      objectReference: {fileID: 0}
+    - target: {fileID: 6646822493611258899, guid: 275399506ee74694689583f23d96491d, type: 3}
+      propertyPath: m_Layer
+      value: 10
       objectReference: {fileID: 0}
     - target: {fileID: 7031888480783425877, guid: 275399506ee74694689583f23d96491d, type: 3}
       propertyPath: m_LocalPosition.x
@@ -30410,6 +30468,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: trees_26
       objectReference: {fileID: 0}
+    - target: {fileID: 3922833768888257362, guid: c35ff76b4b208544cae7b8c145980562, type: 3}
+      propertyPath: m_Layer
+      value: 10
+      objectReference: {fileID: 0}
     - target: {fileID: 6101214041360411492, guid: c35ff76b4b208544cae7b8c145980562, type: 3}
       propertyPath: m_LocalPosition.x
       value: -7.86
@@ -30467,6 +30529,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: trees_1
       objectReference: {fileID: 0}
+    - target: {fileID: 2630795171232146701, guid: 509c2305df404d04daf2180adaa7c842, type: 3}
+      propertyPath: m_Layer
+      value: 10
+      objectReference: {fileID: 0}
     - target: {fileID: 4064392661791709491, guid: 509c2305df404d04daf2180adaa7c842, type: 3}
       propertyPath: m_LocalPosition.x
       value: -3.68
@@ -30523,6 +30589,10 @@ PrefabInstance:
     - target: {fileID: 1885163378508674616, guid: a61e6b6aa8cb0d648b0cd5c7ca666201, type: 3}
       propertyPath: m_Name
       value: trees_11
+      objectReference: {fileID: 0}
+    - target: {fileID: 1885163378508674616, guid: a61e6b6aa8cb0d648b0cd5c7ca666201, type: 3}
+      propertyPath: m_Layer
+      value: 10
       objectReference: {fileID: 0}
     - target: {fileID: 2586102192227759548, guid: a61e6b6aa8cb0d648b0cd5c7ca666201, type: 3}
       propertyPath: m_LocalPosition.x
@@ -30621,6 +30691,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: trees_24
       objectReference: {fileID: 0}
+    - target: {fileID: 4384890902840064613, guid: 81e50758478908b49ad49a96392f2324, type: 3}
+      propertyPath: m_Layer
+      value: 10
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -30678,6 +30752,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: trees_10
       objectReference: {fileID: 0}
+    - target: {fileID: 3646302911675889287, guid: 9a26655f16bbd9d47a35e3263d52848d, type: 3}
+      propertyPath: m_Layer
+      value: 10
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -30694,6 +30772,10 @@ PrefabInstance:
     - target: {fileID: 150765670740466818, guid: 3852f5df29df1544daff4eb8b6177e30, type: 3}
       propertyPath: m_Name
       value: trees_14
+      objectReference: {fileID: 0}
+    - target: {fileID: 150765670740466818, guid: 3852f5df29df1544daff4eb8b6177e30, type: 3}
+      propertyPath: m_Layer
+      value: 10
       objectReference: {fileID: 0}
     - target: {fileID: 543009838036232568, guid: 3852f5df29df1544daff4eb8b6177e30, type: 3}
       propertyPath: m_LocalPosition.x
@@ -30792,6 +30874,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: trees_28
       objectReference: {fileID: 0}
+    - target: {fileID: 6367926833139856356, guid: cfa3134819898774da9d25432cafa29e, type: 3}
+      propertyPath: m_Layer
+      value: 10
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -30853,6 +30939,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 3729959354908613551, guid: 3b2ea7aa2ab7f8c4089b5f8a8f1394db, type: 3}
+      propertyPath: m_Layer
+      value: 10
+      objectReference: {fileID: 0}
     - target: {fileID: 5586480791041509191, guid: 3b2ea7aa2ab7f8c4089b5f8a8f1394db, type: 3}
       propertyPath: _cameraFollow
       value: 
@@ -30864,6 +30954,14 @@ PrefabInstance:
     - target: {fileID: 7349120130445660571, guid: 3b2ea7aa2ab7f8c4089b5f8a8f1394db, type: 3}
       propertyPath: m_Name
       value: House_01
+      objectReference: {fileID: 0}
+    - target: {fileID: 7349120130445660571, guid: 3b2ea7aa2ab7f8c4089b5f8a8f1394db, type: 3}
+      propertyPath: m_Layer
+      value: 10
+      objectReference: {fileID: 0}
+    - target: {fileID: 7532536833728926593, guid: 3b2ea7aa2ab7f8c4089b5f8a8f1394db, type: 3}
+      propertyPath: m_Layer
+      value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

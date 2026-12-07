@@ -13,7 +13,7 @@ GameObject:
   - component: {fileID: 3001742672451366513}
   - component: {fileID: 3451767766735405564}
   - component: {fileID: -8228455192373106215}
-  m_Layer: 0
+  m_Layer: 9
   m_Name: Bullet
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -179,4 +179,4 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 16a872640b2e455408d5cccb98bb12ec, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::KeepAlive.Gameplay.Entities.Bullet
-  _config: {fileID: 11400000, guid: 8c28c9fe58a61c949951a0cdcb53f48c, type: 2}
+  _knockbackForce: 3

@@ -1,6 +1,7 @@
 using KeepAlive.Framework.Pool;
 using KeepAlive.Gameplay.Battle.Core;
 using KeepAlive.Gameplay.Battle.Data.Item;
+using KeepAlive.Gameplay.Controllers;
 using UnityEngine;
 
 namespace KeepAlive.Gameplay.Battle.Entities.Player
@@ -31,24 +32,24 @@ namespace KeepAlive.Gameplay.Battle.Entities.Player
         {
             if (item == null || item.StackCount <= 0) return false;
             if (item.Config is not ConsumableConfigSO consumable) return false;
-            if (_status.Data == null || _status.Data.IsDead) return false;
+            if (_status.Data == null || _status.Data.IsDead || _status.Data.IsDowned) return false;
 
+            // 联机：客户端扣物品 + 发请求（服务器执行效果）
+            if (NetworkController.Instance != null && NetworkController.Instance.IsMultiplayer)
+            {
+                NetworkController.Instance.SendUseItem(item.Config.ItemId);
+                _inventory.ConsumeStack(item, 1);   // 本地扣（简化：不服务器验证）
+                return true;
+            }
+
+            // 单机：原有逻辑（本地执行效果）
             switch (consumable.Effect)
             {
-                case ConsumableConfigSO.EffectType.Health:
-                    _status.Data.Heal(consumable.RestoreAmount);
-                    break;
-                case ConsumableConfigSO.EffectType.Food:
-                    _status.Data.AddHunger(consumable.RestoreAmount);
-                    break;
-                case ConsumableConfigSO.EffectType.Water:
-                    _status.Data.AddThirst(consumable.RestoreAmount);
-                    break;
-                case ConsumableConfigSO.EffectType.StopBleeding:
-                    _status.Data.StopBleeding();
-                    break;
-                default:
-                    return false;
+                case ConsumableConfigSO.EffectType.Health: _status.Data.Heal(consumable.RestoreAmount); break;
+                case ConsumableConfigSO.EffectType.Food: _status.Data.AddHunger(consumable.RestoreAmount); break;
+                case ConsumableConfigSO.EffectType.Water: _status.Data.AddThirst(consumable.RestoreAmount); break;
+                case ConsumableConfigSO.EffectType.StopBleeding: _status.Data.StopBleeding(); break;
+                default: return false;
             }
 
             _inventory.ConsumeStack(item, 1);
@@ -71,13 +72,24 @@ namespace KeepAlive.Gameplay.Battle.Entities.Player
         public void SpawnItemAtFeet(BaseItemConfigSO config, int amount)
         {
             if (config == null || amount <= 0) return;
+
+            Vector3 offset = new Vector3(Random.Range(-0.5f, 0.5f), Random.Range(-0.5f, 0.5f), 0f);
+            Vector3 pos = transform.position + offset;
+
+            // 联机：服务器统一生成 + 广播
+            if (NetworkController.Instance != null && NetworkController.Instance.IsMultiplayer)
+            {
+                NetworkController.Instance.SpawnLootServer(config, amount, pos);
+                return;
+            }
+
+            // 单机：本地生成
             if (_lootItemPrefab == null || PoolManager.Instance == null) return;
 
             var loot = PoolManager.Instance.Spawn(_lootItemPrefab, 5);
             if (loot == null) return;
 
-            Vector3 offset = new Vector3(Random.Range(-0.5f, 0.5f), Random.Range(-0.5f, 0.5f), 0f);
-            loot.transform.position = transform.position + offset;
+            loot.transform.position = pos;
             loot.Setup(config, _lootItemPrefab, amount);
         }
     }

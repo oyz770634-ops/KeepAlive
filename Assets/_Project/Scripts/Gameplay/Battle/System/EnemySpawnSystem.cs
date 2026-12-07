@@ -1,5 +1,3 @@
-using System.Collections;
-using System.Collections.Generic;
 using KeepAlive.Core;
 using KeepAlive.Framework.Pool;
 using KeepAlive.Gameplay.Battle.Data;
@@ -7,6 +5,9 @@ using KeepAlive.Gameplay.Battle.Entities;
 using KeepAlive.Gameplay.Battle.Entities.Player;
 using KeepAlive.Gameplay.Battle.Event;
 using KeepAlive.Gameplay.Battle.Map;
+using KeepAlive.Gameplay.Controllers;
+using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using Logger = KeepAlive.Core.Logger;
 
@@ -39,6 +40,16 @@ namespace KeepAlive.Gameplay.Battle.System
 
         private void Start()
         {
+
+            // 联机客户端：不本地刷怪（由服务器同步）
+            if (NetworkController.Instance != null
+                && NetworkController.Instance.IsMultiplayer
+                && !NetworkController.Instance.IsHost)
+            {
+                _running = false;
+                return;
+            }
+
             _zoneMarkers.AddRange(FindObjectsByType<ZoneMarker>(FindObjectsSortMode.None));
 
             if (PoolManager.Instance == null) return;

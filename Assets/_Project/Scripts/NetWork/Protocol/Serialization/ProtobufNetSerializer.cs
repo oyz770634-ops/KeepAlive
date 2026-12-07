@@ -22,7 +22,12 @@ namespace Network.Protocol
 
         public T Deserialize<T>(byte[] data)
         {
-            if (data == null || data.Length == 0) return default;
+            if (data == null || data.Length == 0)
+            {
+                // 空 body = 全默认值消息（如静止输入 / 无字段的 StartGame）
+                // 返回默认实例，保证 handler 永远拿到非 null
+                return Activator.CreateInstance<T>();
+            }
 
             using (var ms = new MemoryStream(data))
             {

@@ -2,6 +2,7 @@ using KeepAlive.Framework.Pool;
 using KeepAlive.Gameplay.Battle.Data.Item;
 using KeepAlive.Gameplay.Battle.Entities;
 using KeepAlive.Gameplay.Battle.Map;
+using KeepAlive.Gameplay.Controllers;
 using UnityEngine;
 using Logger = KeepAlive.Core.Logger;
 
@@ -21,12 +22,18 @@ namespace KeepAlive.Gameplay.Battle.System
 
         private void Start()
         {
+            // 联机：掉落物只服务器生成（客户端不生成）
+            bool isServer = NetworkController.Instance == null
+                || !NetworkController.Instance.IsMultiplayer
+                || NetworkController.Instance.IsHost;
+
             var zones = FindObjectsByType<ZoneMarker>(FindObjectsSortMode.None);
             foreach (var zone in zones)
             {
                 if (zone.Zone == null) continue;
-                SpawnChests(zone);
-                SpawnItems(zone);
+
+                SpawnChests(zone);              // 箱子：两边都生成（位置一致）
+                if (isServer) SpawnItems(zone); // 掉落物：只服务器
             }
         }
 
@@ -57,6 +64,14 @@ namespace KeepAlive.Gameplay.Battle.System
 
         private void SpawnLoot(BaseItemConfigSO config, int amount, Vector3 pos)
         {
+            // 联机：服务器统一生成 + 广播（客户端不生成）
+            if (NetworkController.Instance != null && NetworkController.Instance.IsMultiplayer)
+            {
+                NetworkController.Instance.SpawnLootServer(config, amount, pos);
+                return;
+            }
+
+            // 单机：本地生成
             if (PoolManager.Instance == null || _lootItemPrefab == null) return;
 
             var loot = PoolManager.Instance.Spawn(_lootItemPrefab, 10);

@@ -185,6 +185,7 @@ namespace Network.Protocol
             Action<byte[]> wrapper = bytes =>
             {
                 T msg = _serializer.Deserialize<T>(bytes);
+                //if (msg == null) return;      // ¡û ¼ÓÕâ¸ö
                 handler.Invoke(msg);
             };
 

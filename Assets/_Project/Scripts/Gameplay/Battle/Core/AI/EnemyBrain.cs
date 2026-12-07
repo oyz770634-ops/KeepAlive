@@ -3,6 +3,7 @@ using KeepAlive.Gameplay.Battle.Data;
 using KeepAlive.Gameplay.Battle.Entities;
 using KeepAlive.Gameplay.Battle.Entities.Player;
 using KeepAlive.Gameplay.Battle.Event;
+using System;
 using UnityEngine;
 
 namespace KeepAlive.Gameplay.Battle.Core.AI
@@ -21,6 +22,12 @@ namespace KeepAlive.Gameplay.Battle.Core.AI
         public EnemyAttackState AttackState { get; private set; }
 
         private IEnemyState _currentState;
+
+
+        /// <summary>联机目标提供者（服务器设置：返回玩家假体）。上游：GameServerLoop；下游：UpdateTarget</summary>
+        public static Func<Vector2, Transform> TargetProvider;
+
+
         private void OnEnable()
         {
             EventBus.Subscribe<GunshotEvent>(OnGunshot);
@@ -98,7 +105,14 @@ namespace KeepAlive.Gameplay.Battle.Core.AI
         /// </summary>
         private void UpdateTarget()
         {
-            // 目标仍有效且未死亡，就继续追
+            // 联机：用目标提供者（按敌人位置找最近玩家）
+            if (TargetProvider != null)
+            {
+                TargetTransform = TargetProvider(transform.position);
+                return;
+            }
+
+            // 单机：原有逻辑
             if (TargetTransform != null && TargetTransform.gameObject.activeInHierarchy)
             {
                 var status = TargetTransform.GetComponent<PlayerStatus>();

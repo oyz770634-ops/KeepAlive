@@ -25,6 +25,10 @@ namespace KeepAlive.Gameplay.Battle.Entities.Player
         // 依赖抽象，而不是具体的 InputManager
         private IInputProvider _inputProvider;
         private int _lastDirection;   // 最后朝向（0=Down 1=Up 2=Left 3=Right）
+        private bool _downed;
+        public int LastDirection => _lastDirection;   // 0=Down 1=Up 2=Left 3=Right
+
+
         private void Awake()
         {
             _rb = GetComponent<Rigidbody2D>();
@@ -87,23 +91,20 @@ namespace KeepAlive.Gameplay.Battle.Entities.Player
                 case PlayerState.Crouch: targetSpeed *= _config.CrouchMultiplier; break;
                 case PlayerState.Idle: targetSpeed = 0f; break;
             }
-
+            if (_downed) targetSpeed *= 0.3f;
             _currentVelocity = inputDir.normalized * targetSpeed;
         }
+
         /// <summary>
         /// Speed 是连续量，需要轮询调用
         /// </summary>
-
-       
         private void DriveAnimator()
         {
             if (_animator == null) return;
 
-            // 读取 RuntimeData 里的状态来驱动动画
+            if (_downed) return;   // 倒地：不再设置 Speed/MoveX → 动画冻结在 Die 最后一帧
+
             _animator.SetFloat("Speed", _currentVelocity.magnitude);
-
-           
-
             UpdateDirection();
 
         }
@@ -114,9 +115,11 @@ namespace KeepAlive.Gameplay.Battle.Entities.Player
         private void OnStateChanged(PlayerState state)
         {
             if (_animator == null) return;
-            _animator.SetBool("IsDead", state == PlayerState.Dead);
+
+            // 倒地也视为"死亡姿态"（保持 Die 动画）
+            _animator.SetBool("IsDead", state == PlayerState.Dead || state == PlayerState.Downed);
             _animator.SetBool("IsCrouching", state == PlayerState.Crouch);
-        }   
+        }
 
         public void Die()
         {          
@@ -138,6 +141,12 @@ namespace KeepAlive.Gameplay.Battle.Entities.Player
             // 可以顺便把碰撞体关了，防止尸体挡子弹
             foreach (var col in GetComponents<Collider2D>())
                 col.enabled = false;
+        }
+
+        /// <summary>设置倒地状态。上游：LocalPlayerSync。</summary>
+        public void SetDowned(bool downed)
+        {
+            _downed = downed;
         }
 
         /// <summary>4 向方向：移动时按主导轴更新，静止保持最后方向。上游：DriveAnimator；下游：Animator.SetInteger</summary>

@@ -2,6 +2,7 @@ using KeepAlive.Framework.Pool;
 using KeepAlive.Gameplay.Battle.Core;
 using KeepAlive.Gameplay.Battle.Data.Item;
 using KeepAlive.Gameplay.Battle.Entities.Player;
+using KeepAlive.Gameplay.Controllers;
 using KeepAlive.Gameplay.Data;
 using KeepAlive.Gameplay.Save;
 using System.Collections.Generic;
@@ -41,13 +42,20 @@ namespace KeepAlive.Gameplay.Battle.Entities
             return _searched ? "已搜刮" : "[E] 搜索";
         }
 
-        /// <summary>E 交互入口。上游：PlayerInteraction.Update；下游：Search</summary>
+        /// <summary>E 交互入口。上游：PlayerInteraction.Update；下游：Search
+        /// 交互。联机：发搜索请求（服务器生成）；单机：本地生成。</summary>
         public void Interact(PlayerStatus playerStatus, PlayerEquipment equipment)
         {
             if (_config == null || _searched) return;
+
+            if (NetworkController.Instance != null && NetworkController.Instance.IsMultiplayer)
+            {
+                NetworkController.Instance.SendSearchChest(BuildChestKey());
+                return;
+            }
+
             Search();
         }
-
         // ── 逻辑 ──
 
         /// <summary>执行一次搜索：按掉落表生成物品并进入已搜状态。上游：Interact；下游：PoolManager.Spawn / LootItem.Setup / ApplySearchedVisual</summary>
@@ -131,7 +139,7 @@ namespace KeepAlive.Gameplay.Battle.Entities
         }
 
         /// <summary>生成场景层级路径（唯一标识）。上游：Capture/Restore；下游：无</summary>
-        private string BuildChestKey()
+        public string BuildChestKey()
         {
             var t = transform;
             string path = t.name;
@@ -142,5 +150,22 @@ namespace KeepAlive.Gameplay.Battle.Entities
             }
             return path;
         }
+
+        /// <summary>生成掉落内容（不实例化，供服务器）。上游：GameServerLoop。</summary>
+        public List<(BaseItemConfigSO config, int amount)> GenerateDrops()
+        {
+            return _config?.LootTable != null
+                ? _config.LootTable.GenerateLoot()
+                : new List<(BaseItemConfigSO, int)>();
+        }
+
+        /// <summary>设置已搜状态（网络同步）。上游：NetworkController.OnChestSearched；下游：ApplySearchedVisual</summary>
+        public void SetSearched(bool searched)
+        {
+            _searched = searched;
+            if (_searched) ApplySearchedVisual();
+            else ApplyRefreshedVisual();
+        }
+
     }
 }

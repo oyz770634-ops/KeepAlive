@@ -4,6 +4,7 @@ using KeepAlive.Gameplay.Battle.Data;
 using KeepAlive.Gameplay.Battle.Data.Item;
 using KeepAlive.Gameplay.Battle.Event;
 using KeepAlive.Gameplay.Battle.System;
+using KeepAlive.Gameplay.Controllers;
 using KeepAlive.Gameplay.Data;
 using KeepAlive.Gameplay.Save;
 using System;
@@ -67,10 +68,13 @@ namespace KeepAlive.Gameplay.Battle.Entities.Player
 
         private void Update()
         {
-           
             if (_isDead || _runtimeData == null) return;
 
             _runtimeData.Position = transform.position;
+
+            // 联机：服务器跑生存系统（客户端不跑，避免覆盖服务器值）
+            if (NetworkController.Instance != null && NetworkController.Instance.IsMultiplayer)
+                return;
 
             if (_survivalSystem != null)
             {
@@ -136,22 +140,17 @@ namespace KeepAlive.Gameplay.Battle.Entities.Player
                 IsBleeding = _runtimeData.IsBleeding
             });
         }
-        /// <summary>
-        /// 玩家死亡后触发，由PlayerRuntimeData的OnDied委托触发此方法
-        /// 自己维护IsDead?似乎可以通过桥接得到Runtime的，会更优雅？
-        /// 死亡后先禁用组件随后发布PlayerDiedEvent事件，将消息传递出去
-        /// 此时直接由Battlestate触发并走后续逻辑
-        /// </summary>
+        /// <summary>玩家死亡后触发。上游：PlayerRuntimeData.OnDied；下游：PlayerController.Die + PlayerDiedEvent</summary>
         private void HandleDied()
         {
             _isDead = true;
             Logger.Info("[PlayerStatus]", " 玩家死亡！");
 
-            // 禁用移动和战斗组件
+            _runtimeData.SetStateForSync(PlayerState.Dead);   // 单机设 Dead（IsDead 依赖）
+
             GetComponent<PlayerController>()?.Die();
             GetComponent<PlayerCombat>().enabled = false;
 
-            // 发送全局死亡事件
             EventBus.Publish(new PlayerDiedEvent());
         }
 
@@ -205,5 +204,33 @@ namespace KeepAlive.Gameplay.Battle.Entities.Player
             }
 
         }
+
+        //--------------------  联机相关  ---------------------//
+
+        /// <summary>同步服务器血量到本地显示（不触发死亡判定）。上游：NetworkController.OnSnapshot。</summary>
+        public void SyncHealth(float health)
+        {
+            if (_runtimeData == null) return;
+            _runtimeData.SetHealthForSync(health);
+        }
+
+        /// <summary>同步服务器状态（倒地/复活/死亡）。上游：NetworkController.OnSnapshot。</summary>
+        public void SyncState(PlayerState state)
+        {
+            if (_runtimeData == null) return;
+
+            // 倒地：血量保持 0，状态 Downed
+            // 复活：状态 Alive
+            // 死亡：状态 Dead
+            _runtimeData.SetStateForSync(state);
+        }
+
+        /// <summary>同步服务器生存属性到本地显示。上游：NetworkController.OnSnapshot。</summary>
+        public void SyncSurvival(float hunger, float thirst, float temperature, bool bleeding)
+        {
+            if (_runtimeData == null) return;
+            _runtimeData.SetSurvivalForSync(hunger, thirst, temperature, bleeding);
+        }
+
     }
 }

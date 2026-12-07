@@ -121,6 +121,7 @@ namespace Network.Server
             Action<ServerSession, byte[]> wrapper = (session, bytes) =>
             {
                 T msg = _serializer.Deserialize<T>(bytes);
+                //if (msg == null) return;      // ← 空包/反序列化失败 → 跳过
                 handler.Invoke(session, msg);
             };
 

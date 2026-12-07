@@ -2,6 +2,7 @@ using KeepAlive.Framework.Audio;
 using KeepAlive.Framework.Pool;
 using KeepAlive.Gameplay.Battle.Core;
 using KeepAlive.Gameplay.Battle.Data;
+using KeepAlive.Gameplay.NetGame.Shared;
 using UnityEngine;
 
 namespace KeepAlive.Gameplay.Battle.Entities
@@ -17,6 +18,10 @@ namespace KeepAlive.Gameplay.Battle.Entities
         private int _remainingPierce; // 新增：剩余穿透次数
         private string _hitSoundKey;
         private SpriteRenderer _sr;   // 子弹外观渲染（换图用）
+
+        // 新增字段
+        public int OwnerId { get; private set; }
+
         private void Awake()
         {
             _rb = GetComponent<Rigidbody2D>();
@@ -26,8 +31,9 @@ namespace KeepAlive.Gameplay.Battle.Entities
         /// <summary>
         /// 现在的 Setup 极其干净，只需要方向，不需要管伤害了
         /// </summary>
-        public void Setup(Vector2 direction, Bullet prefabCache, BulletData data)
+        public void Setup(Vector2 direction, Bullet prefabCache, BulletData data, int ownerId = 0)
         {
+            OwnerId = ownerId;
             _myPrefabCache = prefabCache;
 
             // 飞行外观：弹药提供则用弹药的，否则保留预制体默认图
@@ -78,7 +84,7 @@ namespace KeepAlive.Gameplay.Battle.Entities
                 Vector2 dir = _rb.linearVelocity.normalized;
                 hitRb.AddForce(dir * _knockbackForce, ForceMode2D.Impulse);
             }
-           
+
             //再结算伤害（致死时 HandleDied 会 StopMove，顺手清掉刚施加的速度）
             if (collision.TryGetComponent<IDamageable>(out var target))
             {

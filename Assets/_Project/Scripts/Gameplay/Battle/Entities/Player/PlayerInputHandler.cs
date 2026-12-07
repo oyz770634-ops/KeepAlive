@@ -1,4 +1,5 @@
 using KeepAlive.Gameplay.Battle.Core.Input;
+using KeepAlive.Gameplay.NetGame.Client;
 using UnityEngine;
 
 namespace KeepAlive.Gameplay.Battle.Entities.Player
@@ -38,6 +39,7 @@ namespace KeepAlive.Gameplay.Battle.Entities.Player
             GetComponent<PlayerController>()?.SetupInput(provider);
             GetComponent<PlayerCombat>()?.SetupInput(provider);
             GetComponent<PlayerInteraction>()?.SetupInput(provider);
+            GetComponent<LocalPlayerNet>()?.SetupInput(provider);
         }
     }
 }

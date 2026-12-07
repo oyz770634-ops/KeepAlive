@@ -16,6 +16,14 @@ MonoBehaviour:
   MaxHunger: 100
   HungerDecayRate: 0.5
   StarvationDamageRate: 2
-  BaseMoveSpeed: 5
+  BaseMoveSpeed: 2
   SprintMultiplier: 1.5
   CrouchMultiplier: 0.5
+  MaxThirst: 100
+  ThirstDecayRate: 0.6
+  ThirstDamageRate: 2
+  InitialTemperature: 100
+  MaxTemperature: 100
+  TemperatureDecayRate: 0.8
+  HypothermiaDamageRate: 3
+  BleedDamageRate: 1.5

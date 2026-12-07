@@ -20,6 +20,11 @@ public enum PlayerState
     /// </summary>
     Crouch,
     /// <summary>
+    /// µ¹µØ
+    /// </summary>
+    Downed,
+
+    /// <summary>
     /// ËÀÍö
     /// </summary>
     Dead

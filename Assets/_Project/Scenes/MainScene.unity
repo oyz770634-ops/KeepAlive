@@ -626,6 +626,7 @@ GameObject:
   - component: {fileID: 1469448292}
   - component: {fileID: 1469448293}
   - component: {fileID: 1469448294}
+  - component: {fileID: 1469448295}
   m_Layer: 0
   m_Name: '[GameRoot]'
   m_TagString: Untagged
@@ -749,6 +750,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4e1770c4fb69bcc4d80087b496f10b65, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::KeepAlive.Gameplay.Controllers.NetworkController
+  _remoteEnemyPrefab: {fileID: 3235510248736803062, guid: 335be4827cf05b54687ac594dfa173b6, type: 3}
+  _remotePlayerPrefab: {fileID: 3502308170271312023, guid: d5f5e98cdfdd1d34db05548f341410b1, type: 3}
+  _lootPrefab: {fileID: -2799407577184826344, guid: f1b9c07923691d340ae4bfa295a0a7bd, type: 3}
+  _itemDatabase: {fileID: 11400000, guid: e33e45f75c4e7bf4e84bf778ef44cbd4, type: 2}
 --- !u!114 &1469448294
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -761,6 +766,21 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 59b9804249f453d47b6f004c9cec78eb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::KeepAlive.Gameplay.Controllers.InputManager
+--- !u!114 &1469448295
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1469448284}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eadf149df8b6b884b8ed4766d0cf6fb1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::KeepAlive.Gameplay.NetGame.Server.GameServerLoop
+  _playerConfig: {fileID: 11400000, guid: 5cc7f90a32c2009478205da6508582c1, type: 2}
+  _lootPrefab: {fileID: -2799407577184826344, guid: f1b9c07923691d340ae4bfa295a0a7bd, type: 3}
+  _itemDatabase: {fileID: 11400000, guid: e33e45f75c4e7bf4e84bf778ef44cbd4, type: 2}
 --- !u!1 &1517092129
 GameObject:
   m_ObjectHideFlags: 0
