@@ -350,7 +350,7 @@ namespace KeepAlive.Gameplay.NetGame.Server
                 state.StartBleeding();
 
             _server.BroadcastDamage(0, playerId, damage, state.Position);
-        u
+        }
 
         /// <summary>服务器：搜索箱子 → 生成掉落物 + 广播。上游：C2S_SearchChest。</summary>
         private void HandleSearchChest(string chestId)
